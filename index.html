@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>/* Whop's checkout can come back as ?receipt_id=…&checkout_status=success without our ?bought=1 (media-c 12-04). Read that as bought=1 and drop Whop's ids. */(function(){try{var q=new URLSearchParams(location.search);if(q.get('checkout_status')!=='success')return;['receipt_id','payment_id','checkout_status','status','state_id'].forEach(function(k){q.delete(k);});q.set('bought','1');history.replaceState(null,'',location.pathname+'?'+q.toString()+location.hash);}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graft Map · pin every graft on a photo of your multi-graft fruit tree</title>
+<meta name="description" content="For multi-graft fruit trees: tap a photo of the tree where each graft is, type the variety and year, and print the map. Shows which varieties live on one branch only, so you don't prune them off. Free, no sign-up.">
+<link rel="canonical" href="https://samsbench.com/graft-map/">
+<meta property="og:title" content="Graft Map: which branch is which variety?">
+<meta property="og:description" content="Pin every graft on a photo of the tree, see which varieties are on one branch only, print the map. Free, no sign-up.">
+<meta property="og:image" content="https://samsbench.com/graft-map/og.png">
+<meta property="og:url" content="https://samsbench.com/graft-map/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f2eee3; --card:#fbfaf6; --ink:#2a2118; --line:#d6cfbf; --line2:#b4aa96; --bark:#5b3f27;
+  --tag:#dfe3e6; --tagline:#8d969d;
+  --wait:#1d5d8c; --grow:#2d6a2c; --fruit:#7c2a6a; --fail:#a8231b; --unk:#8a5600; --unkbg:#fbefcf; --only:#f3c53a;
+  --r:12px;
+  --disp:'Zilla Slab', Rockwell, 'Roboto Slab', Georgia, serif;
+  --body:system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--body)}
+a{color:var(--wait)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+.hide{display:none!important}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 4px}
+.brand{font:700 22px/1 var(--disp);display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
+header.top nav a{font-weight:650;text-decoration:none;color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:5px 12px;font-size:14px}
+.hero{padding:16px 0 8px;display:grid;grid-template-columns:1.5fr 1fr;gap:28px;align-items:end}
+h1{font:700 clamp(30px,5.4vw,56px)/1.0 var(--disp);letter-spacing:-.01em;margin:0}
+.hero p{margin:12px 0 0;font-size:17px;max-width:38em}
+.tagcard{position:relative;background:var(--tag);border:1.5px solid var(--tagline);border-radius:10px 10px 10px 10px;padding:14px 16px 14px 40px;font-size:14px;box-shadow:0 2px 0 var(--tagline);transform:rotate(-1.2deg)}
+.tagcard:before{content:'';position:absolute;left:12px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--paper);border:3px solid var(--tagline)}
+.tagcard:after{content:'';position:absolute;left:-26px;top:50%;width:46px;border-top:2px solid var(--bark);transform:rotate(-8deg)}
+.tagcard b{font:700 20px/1.15 var(--disp);display:block;margin-bottom:4px}
+h2{font:700 25px/1.15 var(--disp);margin:0}
+h3{font:700 19px/1.2 var(--disp);margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--ink);background:var(--ink);color:#fbfaf6;border-radius:10px;padding:9px 15px;font-weight:650;cursor:pointer;text-decoration:none;min-height:42px;line-height:1.2}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.small{padding:5px 11px;min-height:34px;font-size:14px}
+.btn[aria-pressed=true]{background:var(--only);color:var(--ink);border-color:var(--ink)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.pin:focus-visible{outline:3px solid var(--wait);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],input[type=number],input[type=email],input[type=search],select,textarea{border:1.5px solid var(--line2);border-radius:9px;background:#fff;padding:8px 10px;min-height:42px;width:100%}
+label.f{display:block;font-weight:650;font-size:14px;margin:0 0 4px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border:1.5px solid var(--bark);background:#efe2cc;border-radius:var(--r);padding:12px 14px;margin:14px 0 4px}
+.bar.warn{background:#fbe4e1;border-color:var(--fail)}
+.bar.info{background:#e3edf4;border-color:var(--wait)}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start;margin-top:14px}
+.panel{background:var(--card);border:1.5px solid var(--ink);border-radius:var(--r);padding:14px}
+.treehead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.treehead select{width:auto;max-width:100%;font-weight:650}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.stage{position:relative;overflow:auto;max-height:78vh;border-radius:9px;background:#1e1a14;-webkit-overflow-scrolling:touch}
+.canvas{position:relative;width:100%;margin:0 auto;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.canvas img{display:block;width:100%;height:auto;pointer-events:none;-webkit-touch-callout:none}
+.hint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(251,250,246,.95);color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:650;font-size:14px;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.pin{position:absolute;transform:translate(-50%,-50%);min-width:30px;height:30px;padding:0 5px;border-radius:15px;border:2.5px solid #fff;background:var(--grow);color:#fff;font:700 14px/25px var(--body);text-align:center;cursor:grab;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.55);z-index:2}
+.pin.waiting{background:var(--wait)}.pin.fruiting{background:var(--fruit)}.pin.failed{background:#fff;color:var(--fail);border-color:var(--fail);text-decoration:line-through}
+.pin.unk{background:var(--unkbg);color:var(--unk);border-color:var(--unk)}
+.pin.sel{outline:3px solid var(--only);outline-offset:2px;z-index:4}
+.pin.drag{cursor:grabbing;z-index:5;transform:translate(-50%,-50%) scale(1.25)}
+.lbl{position:absolute;left:0;top:0;background:rgba(251,250,246,.94);color:var(--ink);border-radius:6px;padding:1px 6px;font:650 12px/18px var(--body);white-space:nowrap;pointer-events:none;z-index:1}
+.canvas.prune .lbl{opacity:.45}.canvas.prune .lbl.only{opacity:1}.canvas.find .lbl{opacity:.3}.canvas.find .lbl.hit{opacity:1}
+.canvas.prune .pin{opacity:.45}
+.canvas.prune .pin.only{opacity:1;box-shadow:0 0 0 5px var(--only),0 1px 6px rgba(0,0,0,.6);z-index:3}
+.canvas.find .pin{opacity:.3}.canvas.find .pin.hit{opacity:1;z-index:3}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line2)}
+.list{max-height:70vh;overflow:auto;margin:8px -4px 0;padding:0 4px}
+.g{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.g:hover{background:#f3efe6}
+.g.sel{background:#fbf0c9}
+.g .num{min-width:30px;height:26px;border-radius:13px;color:#fff;font:700 13px/26px var(--body);text-align:center;background:var(--grow)}
+.g .num.waiting{background:var(--wait)}.g .num.fruiting{background:var(--fruit)}.g .num.failed{background:#fff;color:var(--fail);border:2px solid var(--fail);line-height:22px}.g .num.unk{background:var(--unkbg);color:var(--unk);border:2px solid var(--unk);line-height:22px}
+.g .v{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g .s{font-size:13px}
+.flag{display:inline-block;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700;border:1.5px solid var(--ink);background:var(--only);white-space:nowrap}
+.flag.q{background:var(--unkbg);border-color:var(--unk);color:var(--unk)}
+.flag.off{background:#fff;border-color:var(--line2)}
+.out{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.empty{color:#fbfaf6;padding:60px 20px;text-align:center}
+.empty p{margin:0 0 14px}
+.opt{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600}
+.opt input{width:18px;height:18px}
+#proSec{background:var(--ink);color:#fbfaf6;border-radius:var(--r);padding:22px;margin:22px 0}
+#proSec h2{color:#fbfaf6}
+#proSec ul{margin:8px 0 14px;padding-left:20px}
+#proSec .btn{background:var(--only);color:var(--ink);border-color:var(--only)}
+#proSec .btn.ghost{background:transparent;color:#fbfaf6;border-color:#fbfaf6}
+#proSec input{color:var(--ink)}
+#proSec .ok{color:#c9f0bf;font-weight:700}
+#proSec .err{color:#ffb4a3}
+.share{border:1.5px dashed var(--ink);border-radius:var(--r);padding:14px;margin:0 0 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.share p{margin:0;max-width:44em}
+footer{border-top:1.5px solid var(--line2);padding:18px 0 40px;font-size:14px}
+footer h3{font-size:16px;margin:16px 0 4px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fbfaf6;padding:10px 16px;border-radius:10px;display:none;z-index:60;max-width:92vw;font-weight:600}
+#toast button{margin-left:10px;background:#fbfaf6;color:var(--ink);border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer}
+dialog{border:1.5px solid var(--ink);border-radius:var(--r);padding:18px;max-width:520px;width:calc(100% - 24px);background:var(--card);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgba(42,33,24,.5)}
+dialog .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+dialog .fields .w{grid-column:1/-1}
+.stat{display:flex;flex-wrap:wrap;gap:6px}
+.stat label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--line2);border-radius:999px;padding:5px 11px;cursor:pointer;font-weight:600;font-size:14px;background:#fff}
+.stat input{position:absolute;opacity:0;width:1px;height:1px}
+.stat input:checked + span{font-weight:800}
+.stat label:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink);background:#f6f1e4}
+.stat input:focus-visible + span{outline:3px solid var(--wait);outline-offset:3px}
+.err{color:var(--fail);font-weight:650}
+.note{font-size:14px;margin:6px 0 0}
+#sheet{display:none}
+@media (max-width:900px){ .hero{grid-template-columns:1fr} .work{grid-template-columns:1fr} .list{max-height:none} }
+@media (max-width:560px){ dialog .fields{grid-template-columns:1fr} .tagcard{transform:none} .stage{max-height:70vh} }
+@media print{
+  body.sheeting > *:not(#sheet){display:none!important}
+  body.sheeting{background:#fff}
+  body.sheeting #sheet{display:block!important;color:#000;font:11px/1.35 var(--body)}
+  #sheet img{width:100%;height:auto;display:block}
+  #sheet h1{font-size:20px;margin:0 0 6px}
+  #sheet table{border-collapse:collapse;width:100%;margin-top:8px}
+  #sheet td,#sheet th{border-bottom:1px solid #999;padding:3px 4px;text-align:left}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="./"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 29V13M15 18l-8-8M15 15l7-9" stroke="#5b3f27" stroke-width="3.4" stroke-linecap="round" fill="none"/><circle cx="7" cy="9" r="4.2" fill="#2d6a2c" stroke="#fbfaf6" stroke-width="1.5"/><circle cx="22.5" cy="6" r="4.2" fill="#7c2a6a" stroke="#fbfaf6" stroke-width="1.5"/><circle cx="15" cy="17" r="3.6" fill="#1d5d8c" stroke="#fbfaf6" stroke-width="1.5"/></svg>Graft Map</a>
+  <nav><a href="#proSec">Pro</a></nav>
+</header>
+
+<section class="hero">
+  <div>
+    <h1>Which branch is which? Pin every graft on a photo of the tree.</h1>
+    <p>For multi-graft fruit trees. Tap the photo where each graft is and type the variety and the year. Tags fall off and fade; the map doesn't. Before you prune, it shows which varieties you have on one branch only. Free, no sign-up, and your photos stay on your device.</p>
+  </div>
+  <div class="tagcard"><b>Lost a tag?</b>Pin it as <b style="display:inline;font-size:16px">?</b> and fill the name in when it fruits. The pin keeps its place on the tree until then.</div>
+</section>
+
+<div class="bar warn hide" id="noSave" role="alert"><span>This browser isn't keeping your map (private window or blocked site data). Use "Save a backup file" at the bottom before you close the page.</span></div>
+<div class="bar hide" id="exBar"><span><b>This is an example tree</b> so you can see how it works. Start with a photo of yours: stand back far enough to get every branch in.</span><span class="row"><label class="btn" for="photoIn" id="btnStart">Start with a photo of my tree</label></span></div>
+<div class="bar info hide" id="bkBar"><span id="bkText"></span><button class="btn" id="btnBackup2" type="button">Save a backup file</button></div>
+<input type="file" id="photoIn" accept="image/*" class="hide">
+
+<div class="work">
+  <section class="panel" aria-label="Tree photo">
+    <div class="treehead">
+      <div class="row"><select id="treeSel" aria-label="Tree"></select><button class="btn small ghost" type="button" id="btnRename">Rename</button></div>
+      <div class="row"><select id="photoSel" aria-label="Photo of this tree"></select></div>
+    </div>
+    <div class="tools">
+      <button class="btn small ghost" type="button" id="zOut" aria-label="Zoom out">−</button>
+      <button class="btn small ghost" type="button" id="zIn" aria-label="Zoom in">+</button>
+      <button class="btn small ghost" type="button" id="btnPrune" aria-pressed="false">Before pruning</button>
+      <label class="opt"><input type="checkbox" id="optNames"> Names on photo</label>
+    </div>
+    <div class="stage" id="stage"><div class="canvas" id="canvas"><img id="photo" alt=""><div class="hint hide" id="hint"></div></div><div class="empty hide" id="emptyStage"><p>No photo for this tree yet.</p><label class="btn" for="photoIn">Choose a photo</label></div></div>
+    <div class="legend" aria-hidden="true"><span><i class="dot" style="background:var(--wait)"></i>grafted, waiting</span><span><i class="dot" style="background:var(--grow)"></i>took, growing</span><span><i class="dot" style="background:var(--fruit)"></i>has fruited</span><span><i class="dot" style="background:#fff;box-shadow:0 0 0 2px var(--fail)"></i>failed</span><span><i class="dot" style="background:var(--unkbg);box-shadow:0 0 0 2px var(--unk)"></i>variety unknown</span></div>
+    <div class="out">
+      <button class="btn" type="button" id="btnPng">Save the map as a picture</button>
+      <button class="btn ghost" type="button" id="btnPrint">Print it</button>
+      <label class="btn ghost" for="photoNew" id="btnNewPhoto">+ Another photo of this tree</label>
+      <label class="btn ghost" for="photoRep" id="btnRepPhoto">Swap in a newer photo</label>
+      <input type="file" id="photoNew" accept="image/*" class="hide"><input type="file" id="photoRep" accept="image/*" class="hide">
+    </div>
+    <p class="note" id="photoNote">A new photo keeps every pin where it was; drag each one onto its branch. "Another photo" is for the other side of the tree or next year's picture, kept alongside this one.</p>
+  </section>
+
+  <aside class="panel" aria-label="Grafts on this tree">
+    <div class="row" style="justify-content:space-between"><h3 id="listTitle">Grafts</h3><span id="listCount" style="font-size:14px"></span></div>
+    <div style="margin-top:8px"><input type="search" id="find" placeholder="Find a variety" aria-label="Find a variety" autocomplete="off"></div>
+    <div id="pruneNote" class="note hide"></div>
+    <div class="list" id="list" aria-live="polite"></div>
+    <div class="out"><label class="btn ghost small" for="photoTree" id="btnAddTree">+ Another tree</label><input type="file" id="photoTree" accept="image/*" class="hide"><button class="btn ghost small" type="button" id="btnCsv">Spreadsheet (CSV)</button></div>
+  </aside>
+</div>
+
+<section id="proSec">
+  <h2>Graft Map Pro · <span id="priceTag">$12</span> once</h2>
+  <p style="margin:0">The free map holds one tree, every graft on it, and one photo you can swap for a newer one. Pro is for the rest of the orchard:</p>
+  <ul>
+    <li>Every tree you have. "Only one branch left" checks every tree at once, so a variety you also have on another tree isn't flagged.</li>
+    <li>More than one photo per tree: the other side, and last year's next to this year's, with the pins carried over.</li>
+    <li>Every graft on every tree as one spreadsheet (CSV), for the file you already keep.</li>
+  </ul>
+  <div id="proState"></div>
+  <div id="proBuy">
+    <div class="row"><a class="btn" id="btnBuy" href="#" rel="noopener">Get Pro for <span class="pp">$12</span></a><span>Pay once. No subscription.</span></div>
+    <p style="margin:8px 0 12px;font-size:14px">Secure checkout by Whop, a payment company. Card, Apple Pay or PayPal.</p>
+    <label for="proKey"><b>Got a code from a club, nursery or newsletter? Type it here. Already bought? Enter the email you paid with.</b></label>
+    <div class="row" style="margin-top:6px"><input type="email" id="proKey" placeholder="you@example.com or gift code" style="flex:1 1 220px"><button class="btn ghost" id="btnUnlock" type="button">Unlock Pro</button></div>
+    <div id="proMsg" style="margin-top:6px"></div>
+  </div>
+</section>
+
+<section class="share" id="shareSec">
+  <p><b>Know someone with a fruit salad tree, or a backyard full of grafts?</b> Send them the page. Their photos stay on their own phone.</p>
+  <button class="btn small ghost" id="btnShare" type="button">Copy a link to send them</button>
+</section>
+
+<footer>
+  <div class="row" style="justify-content:space-between">
+    <div class="row"><button class="btn small ghost" id="btnBackup" type="button">Save a backup file</button><label class="btn small ghost" for="fileIn" style="cursor:pointer">Load a backup</label><input type="file" id="fileIn" accept=".json,application/json" class="hide"></div>
+    <span>Your photos and grafts never leave this device. The page counts anonymous visits and button presses (GoatCounter, no cookies).</span>
+  </div>
+  <h3>Why a photo map</h3>
+  <p style="margin:4px 0 0">"One of the most important parts for me is the location, as tags have a way of coming off or becoming unreadable." (BobVance, <a href="https://growingfruit.org/t/peach-graft-logging-spring-2018/15966?page=2" rel="noopener">GrowingFruit.org</a>). Nurseries that sell multi-graft trees say the same: keep a permanent map of which variety is where, and check it before you prune (<a href="https://www.groworganic.com/blogs/articles/how-to-plant-care-for-multi-graft-fruit-trees" rel="noopener">Grow Organic</a>).</p>
+  <p style="margin:12px 0 0">Graft Map is a small tool from <a href="https://samsbench.com/">samsbench.com</a>.</p>
+  <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p>
+</footer>
+</div>
+
+<dialog id="ed">
+  <form id="edForm" method="dialog">
+    <h2 id="edTitle">Graft</h2>
+    <div class="fields">
+      <div class="w"><label class="f" for="fVar">Variety <span style="font-weight:400">(leave empty or type ? if the tag is lost)</span></label><input type="text" id="fVar" list="varList" maxlength="60" autocomplete="off"></div>
+      <div><label class="f" for="fYear">Year grafted</label><input type="text" id="fYear" maxlength="4" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></div>
+      <div><label class="f" for="fTag">Tag or number on the tree</label><input type="text" id="fTag" maxlength="20" autocomplete="off"></div>
+      <div class="w"><span class="f" style="display:block;font-weight:650;font-size:14px;margin:0 0 4px">How it's doing</span>
+        <div class="stat" id="fStat">
+          <label><input type="radio" name="st" value="waiting"><span>Grafted, waiting</span></label>
+          <label><input type="radio" name="st" value="growing"><span>Took, growing</span></label>
+          <label><input type="radio" name="st" value="fruiting"><span>Has fruited</span></label>
+          <label><input type="radio" name="st" value="failed"><span>Failed / cut off</span></label>
+        </div></div>
+      <div class="w"><label class="f" for="fSrc">Scion from <span style="font-weight:400">(who or where)</span></label><input type="text" id="fSrc" maxlength="80" autocomplete="off"></div>
+      <div class="w"><label class="f" for="fNote">Note</label><input type="text" id="fNote" maxlength="300" autocomplete="off"></div>
+      <p class="w note" id="edInfo" style="margin:0"></p>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <button type="button" class="btn small ghost" id="btnDel">Delete pin</button>
+      <div class="row"><button type="button" class="btn ghost" id="btnCancel">Cancel</button><button type="submit" class="btn" id="btnSave">Save</button></div>
+    </div>
+  </form>
+</dialog>
+<datalist id="varList"></datalist>
+
+<div id="sheet"></div>
+<div id="toast" role="status"></div>
+
+<script>
+/*CORE-START*/
+var GM = (function(){
+  'use strict';
+  var STATUSES = ['waiting', 'growing', 'fruiting', 'failed'];
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function valid(s){ if(typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; var d = new Date(s + 'T00:00:00Z'); return !isNaN(d) && d.toISOString().slice(0, 10) === s; }
+  function str(v, n){ return typeof v === 'string' ? v.slice(0, n || 80) : (typeof v === 'number' && isFinite(v) ? String(v).slice(0, n || 80) : ''); }
+  function frac(v){ v = +v; return isFinite(v) ? Math.min(1, Math.max(0, v)) : null; }
+  /* variety names compared loosely: case, spaces, quotes and punctuation don't make a different variety ("Honeycrisp" = "honey crisp" = "'Honeycrisp'") */
+  function norm(v){ return String(v || '').toLowerCase().replace(/[^a-z0-9À-ɏ]+/g, ''); }
+  /* "?" , "unknown", "lost tag", "no tag" and empty all mean the variety isn't known */
+  function unknown(v){ var n = norm(v); return !n || /^(unknown|unk|lost(tag)?|notag|mystery|unlabell?ed|idk|nottagged)$/.test(n); }
+  function year(v){ var y = parseInt(v, 10); return y >= 1900 && y <= 2100 ? y : null; }
+
+  /* clean whatever came out of localStorage or a backup file; null if it isn't ours */
+  function clean(s){
+    if(!s || typeof s !== 'object' || !Array.isArray(s.trees)) return null;
+    var out = {v: 1, example: !!s.example, lastBackup: valid(s.lastBackup) ? s.lastBackup : null, dirty: !!s.dirty, trees: []}, ids = {};
+    s.trees.forEach(function(t){
+      if(!t || typeof t !== 'object' || typeof t.id !== 'string' || ids[t.id]) return;
+      ids[t.id] = 1;
+      var tr = {id: t.id.slice(0, 40), name: str(t.name, 60), kind: str(t.kind, 40), ex: !!t.ex, grafts: [], photos: []}, gids = {}, nums = {};
+      (Array.isArray(t.grafts) ? t.grafts : []).forEach(function(g){
+        if(!g || typeof g !== 'object' || typeof g.id !== 'string' || gids[g.id]) return;
+        var n = parseInt(g.n, 10); if(!(n > 0) || nums[n]) n = 0;
+        gids[g.id] = 1;
+        var gg = {id: g.id.slice(0, 40), n: n, variety: str(g.variety, 60), year: year(g.year), status: STATUSES.indexOf(g.status) >= 0 ? g.status : 'growing',
+                  source: str(g.source, 80), tag: str(g.tag, 20), note: str(g.note, 300)};
+        if(n) nums[n] = 1;
+        tr.grafts.push(gg);
+      });
+      tr.grafts.forEach(function(g){ if(!g.n){ g.n = nextNum(tr); nums[g.n] = 1; } });
+      var pids = {};
+      (Array.isArray(t.photos) ? t.photos : []).forEach(function(p){
+        if(!p || typeof p !== 'object' || typeof p.id !== 'string' || pids[p.id]) return;
+        pids[p.id] = 1;
+        var pp = {id: p.id.slice(0, 40), label: str(p.label, 40), added: valid(p.added) ? p.added : null, w: +p.w > 0 ? +p.w : 0, h: +p.h > 0 ? +p.h : 0, pins: {}};
+        if(p.pins && typeof p.pins === 'object') Object.keys(p.pins).forEach(function(gid){
+          var xy = p.pins[gid]; if(!gids[gid] || !Array.isArray(xy)) return;
+          var x = frac(xy[0]), y = frac(xy[1]); if(x !== null && y !== null) pp.pins[gid] = [x, y];
+        });
+        tr.photos.push(pp);
+      });
+      tr.cur = typeof t.cur === 'string' && pids[t.cur] ? t.cur : (tr.photos.length ? tr.photos[tr.photos.length - 1].id : null);
+      out.trees.push(tr);
+    });
+    out.cur = typeof s.cur === 'string' && ids[s.cur] ? s.cur : (out.trees.length ? out.trees[0].id : null);
+    return out;
+  }
+  function nextNum(t){ var m = 0; t.grafts.forEach(function(g){ if(g.n > m) m = g.n; }); return m + 1; }
+
+  /* the varieties that live on one graft only, counting every living graft on every tree of yours: cutting that branch loses the variety.
+     failed grafts don't count as a copy; unknown varieties are never "only" (we can't tell). Returns {graftId: true}. */
+  function onlyCopies(trees){
+    var count = {}, first = {};
+    trees.forEach(function(t){ t.grafts.forEach(function(g){
+      if(g.status === 'failed' || unknown(g.variety)) return;
+      var k = norm(g.variety); count[k] = (count[k] || 0) + 1; if(!first[k]) first[k] = g.id;
+    }); });
+    var out = {};
+    Object.keys(count).forEach(function(k){ if(count[k] === 1) out[first[k]] = true; });
+    return out;
+  }
+  /* other trees that carry the same variety, for the pin card ("also on: Pear 2") */
+  function alsoOn(trees, tree, g){
+    if(unknown(g.variety)) return [];
+    var k = norm(g.variety), out = [];
+    trees.forEach(function(t){ if(t.id === tree.id) return; if(t.grafts.some(function(x){ return x.status !== 'failed' && norm(x.variety) === k; })) out.push(t.name || 'another tree'); });
+    return out;
+  }
+  /* a new photo of the same tree starts with the pins where they were on the newest photo that has them; the keeper drags them onto the branches */
+  function carryPins(tree, toPhoto){
+    var n = 0;
+    tree.grafts.forEach(function(g){
+      if(toPhoto.pins[g.id]) return;
+      for(var i = tree.photos.length - 1; i >= 0; i--){ var p = tree.photos[i]; if(p !== toPhoto && p.pins[g.id]){ toPhoto.pins[g.id] = p.pins[g.id].slice(); n++; break; } }
+    });
+    return n;
+  }
+  /* name labels next to the pins on the exported picture: try right, left, above, below of each pin and take the first spot that
+     overlaps no other label or pin and stays inside the picture; if none is free, the one that overlaps least. items: [{x, y, w, h}] in px. */
+  function placeLabels(items, W, H, r){
+    var placed = [], pins = items.map(function(it){ return {x: it.x - r, y: it.y - r, w: 2 * r, h: 2 * r}; });
+    function over(a, b){ var x = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), y = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)); return x * y; }
+    return items.map(function(it, i){
+      var g = r + 4, cands = [
+        {x: it.x + g, y: it.y - it.h / 2}, {x: it.x - g - it.w, y: it.y - it.h / 2},
+        {x: it.x - it.w / 2, y: it.y - g - it.h}, {x: it.x - it.w / 2, y: it.y + g},
+        {x: it.x + g, y: it.y - g - it.h}, {x: it.x + g, y: it.y + g}, {x: it.x - g - it.w, y: it.y - g - it.h}, {x: it.x - g - it.w, y: it.y + g}];
+      var best = null, bestCost = Infinity;
+      cands.forEach(function(c){
+        var b = {x: Math.min(Math.max(c.x, 2), W - it.w - 2), y: Math.min(Math.max(c.y, 2), H - it.h - 2), w: it.w, h: it.h}, cost = 0;
+        if(b.x !== c.x || b.y !== c.y) cost += 1;   // nudged in from the edge: fine, slightly worse
+        placed.forEach(function(p){ cost += over(b, p) * 10; });
+        pins.forEach(function(p, j){ if(j !== i) cost += over(b, p) * 10; });
+        if(cost < bestCost){ bestCost = cost; best = b; }
+      });
+      placed.push(best);
+      return best;
+    });
+  }
+  function csvCell(v){ v = v == null ? '' : String(v); if(/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  /* one row per graft on every tree: what a keeper pastes into the spreadsheet they already keep */
+  function csv(trees){
+    var only = onlyCopies(trees), rows = [['tree', 'number', 'variety', 'year grafted', 'status', 'only copy', 'scion from', 'tag', 'note']];
+    trees.forEach(function(t){ t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).forEach(function(g){
+      rows.push([t.name, g.n, g.variety || '?', g.year || '', g.status, only[g.id] ? 'yes' : '', g.source, g.tag, g.note]);
+    }); });
+    return rows.map(function(r){ return r.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  }
+  /* fit a photo inside max px on its long side */
+  function fit(w, h, max){ var s = Math.min(1, max / Math.max(w, h)); return {w: Math.max(1, Math.round(w * s)), h: Math.max(1, Math.round(h * s))}; }
+  return {STATUSES: STATUSES, valid: valid, norm: norm, unknown: unknown, year: year, clean: clean, nextNum: nextNum, onlyCopies: onlyCopies, alsoOn: alsoOn,
+          carryPins: carryPins, placeLabels: placeLabels, csv: csv, csvCell: csvCell, fit: fit, pad: pad};
+})();
+/*CORE-END*/
+</script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var SITE = 'https://samsbench.com/graft-map/';
+var APP_KEY = 'graft-map';
+var VERIFY_URL = 'https://app-bizz-api.whop.site/api/verify';
+var CHECKOUT_HOME = 'https://whop.com/checkout/ch_6xmLfoOGtEUpZVo/';
+var CHECKOUT_PLAN = 'https://whop.com/checkout/plan_WyZEbIbFWM2Nc';
+var PRICE = '$12';
+/* gift codes are checked by app-bizz-api (FACTORY 4): only their fingerprints, and only on the server (gift_hashes.json) */
+function giftAsk(h){ return fetch(VERIFY_URL, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({app:APP_KEY, gift:h})}).then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function(j){ if(!j || !j.ok) throw new Error('bad reply'); return !!j.valid; }); }
+var GIFT_LEGACY = [];   // build.py leaves this empty
+var KEY = 'gms.v1', PROKEY = 'gms.pro', FREE_TREES = 1, FREE_PHOTOS = 1;
+
+/* ---------- measurement (GoatCounter); ?via= follows the visitor down the funnel (Family Formals / Hibernation Log pattern) ---------- */
+var GC_CODE = 'graftmap';
+/* Letters: each recipient has their own code gm + 3 characters (gmk7q) and passes on gmk7q-s (the share button). Bulk lists: gmb + 4 digits.
+   Landing event keeps the personal code (via-gmk7q / via-gmk7q-s); funnel events carry the group (.gmmail / .gmshare / .gmcmail / .gmbmail ...). */
+var VIA_EV = '', OWN_RE = /^(gmb\d{4}|gm[a-z0-9]{3})(-s)?$/;
+/* groups: gmb#### bulk list; gm + digit + 2 = control letters (people who'd use it themselves); gm + letter + 2 = letters to people with an audience */
+function viaGroup(v){ var m = OWN_RE.exec(v); return m ? (/^gmb\d{4}$/.test(m[1]) ? 'gmb' : /^gm\d/.test(m[1]) ? 'gmc' : 'gm') + (m[2] ? 'share' : 'mail') : v; }
+function ownCodes(){ try{ var a = JSON.parse(localStorage.getItem('gms.vias') || '[]'); return Array.isArray(a) ? a.filter(function(x){ var m = OWN_RE.exec(x); return m && !m[2]; }) : []; }catch(e){ return []; } }
+var SRC = (function(){ try{
+  var q = new URLSearchParams(location.search), v = (q.get('via') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || (q.get('a') ? 'aff' : '');
+  VIA_EV = v;
+  var m = OWN_RE.exec(v), seen = ownCodes();
+  try{ if(m && !m[2] && seen.indexOf(v) < 0){ seen.push(v); localStorage.setItem('gms.vias', JSON.stringify(seen.slice(-20))); } }catch(e){}
+  if(m && m[2] && seen.indexOf(m[1]) >= 0){ VIA_EV = ''; v = m[1]; }   // own share link: still their own visit
+  if(v){ sessionStorage.setItem('gms.src', v); if(v.indexOf('selftest') !== 0) try{ localStorage.setItem('gms.src1', JSON.stringify({v: v, t: Date.now()})); }catch(e){} return viaGroup(v); }
+  var ss = sessionStorage.getItem('gms.src'); if(ss) return viaGroup(ss);
+  try{ var o = JSON.parse(localStorage.getItem('gms.src1') || 'null'); if(o && o.v && Date.now() - o.t < 60 * 864e5) return viaGroup(String(o.v)); }catch(e){}   // came back days later: still the letter's visitor
+  return '';
+}catch(e){ return ''; } })();
+var SELFTEST = SRC.indexOf('selftest') === 0;
+/* a letter-link visit counts once a person is there (click, key, scroll, touch, or 8 s with the page in front): mail scanners don't count */
+function fireVia(){
+  if(SELFTEST){ track('via-' + VIA_EV); return; }
+  var shareOnce = /-s$/.test(VIA_EV), done = false, shown = 0, tick = null;
+  if(shareOnce){ try{ var sv = JSON.parse(localStorage.getItem('gms.sv') || '[]'); if(Array.isArray(sv) && sv.indexOf(VIA_EV) >= 0) return; }catch(e){} }
+  function go(){
+    if(done) return; done = true; clearInterval(tick);
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function(t){ window.removeEventListener(t, go, true); });
+    if(shareOnce){ try{ var a = JSON.parse(localStorage.getItem('gms.sv') || '[]'); if(!Array.isArray(a)) a = []; a.push(VIA_EV); localStorage.setItem('gms.sv', JSON.stringify(a.slice(-20))); }catch(e){} }
+    track('via-' + VIA_EV);
+  }
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function(t){ window.addEventListener(t, go, {capture: true, passive: true}); });
+  tick = setInterval(function(){ if(document.visibilityState === 'visible' && ++shown >= 8) go(); }, 1000);
+}
+function shareLink(){ var own = ownCodes(); return SITE + '?via=' + (own.length ? own[own.length - 1] + '-s' : 'share'); }
+/* funnel: open (pageview) -> tool-start -> photo-added -> pin-added -> pin-5 -> map-out (picture saved or printed) -> return-use ; pro-view -> buy-click */
+var FUNNEL_EV = {'tool-start':1, 'photo-added':1, 'pin-added':1, 'pin-5':1, 'map-out':1, 'export-png':1, 'print-sheet':1, 'return-use':1, 'prune-view':1, 'unknown-pin':1,
+                 'photo-2':1, 'tree-2':1, 'csv-export':1, 'pro-view':1, 'pro-limit':1, 'buy-click':1, 'bought-return':1, 'pro-unlocked':1, 'pro-gift':1, 'share-copy':1};
+var ALL_EVENTS = ['tool-start','photo-added','pin-added','pin-5','map-out','export-png','print-sheet','return-use','prune-view','unknown-pin','photo-2','tree-2','csv-export',
+                  'pro-view','pro-limit','buy-click','bought-return','pro-unlocked','pro-gift','share-copy','pro-notfound','code-miss','backup','restore','example-cleared',
+                  'photo-fail','pin-moved','photo-swap','find-used','names-on','inapp','store-fail','use-day'];
+var ONCE = {}, QUEUE = [], SENDING = false, GC_READY = 0, WAITS = 0, HUSH = false;
+try{ if(new URLSearchParams(location.search).has('skipgc') || localStorage.getItem('skipgc')) GC_CODE = ''; }catch(e){}
+/* one hit every 700 ms, first one 1.5 s after count.js loads (GoatCounter drops more than ~4/s per visitor). Self-tests send only "<event>.selftest*". */
+function track(name){
+  try{
+    if(!GC_CODE || HUSH) return;
+    if(SELFTEST){ QUEUE.push(name.indexOf('via-') === 0 ? name : name + '.' + SRC); drain(); return; }
+    if(SRC && FUNNEL_EV[name]) QUEUE.push(name + '.' + SRC);
+    QUEUE.push(name); drain();
+  }catch(e){}
+}
+function drain(){
+  if(SENDING || !QUEUE.length) return;
+  if(!(window.goatcounter && window.goatcounter.count)){ if(++WAITS > 75){ QUEUE.length = 0; return; } SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 400); return; }
+  if(!GC_READY) GC_READY = Date.now();
+  if(Date.now() - GC_READY < 1500){ SENDING = true; setTimeout(function(){ SENDING = false; drain(); }, 1500 - (Date.now() - GC_READY)); return; }
+  var n = QUEUE.shift(); SENDING = true;
+  try{ if(n.indexOf('!pv:') === 0) window.goatcounter.count({path: n.slice(4), title: 'selftest pageview'}); else { window.goatcounter.count({path: n, title: n, event: true}); everSent(n); } }catch(e){}
+  setTimeout(function(){ SENDING = false; drain(); }, 700);
+}
+function trackOnce(name){ if(ONCE[name]) return; ONCE[name] = 1; track(name); }
+/* once per browser, ever (kept in localStorage outside the map, not in backups): these count people, not people x days.
+   Marked "sent" only after count() was called for it, so closing the page first doesn't lose it for good. */
+var EVER = {};
+function trackEver(name){ if(ONCE[name]) return; ONCE[name] = 1; var e = lsGet('gms.ever', {}); if(e && typeof e === 'object' && e[name] && !SELFTEST) return; EVER[name] = 1; track(name); }
+function everSent(n){ var b = n.split('.')[0]; if(!EVER[b]) return; var e = lsGet('gms.ever', {}); if(!e || typeof e !== 'object') e = {}; e[b] = 1; lsSet('gms.ever', e); }
+/* send now, ahead of the queue (the Buy button leaves the page) */
+function trackNow(name){
+  if(!GC_CODE || HUSH) return;
+  var list = SELFTEST ? [name + '.' + SRC] : (SRC && FUNNEL_EV[name] ? [name + '.' + SRC, name] : [name]);
+  if(window.goatcounter && window.goatcounter.count){ list.forEach(function(n){ try{ window.goatcounter.count({path: n, title: n, event: true}); }catch(e){} }); }
+  else QUEUE.unshift.apply(QUEUE, list);
+}
+window.addEventListener('pagehide', function(){ if(!(window.goatcounter && window.goatcounter.count)) return; var n = 0; while(QUEUE.length && n++ < 3){ var x = QUEUE.shift(); if(x.indexOf('!pv:') === 0) continue; try{ window.goatcounter.count({path: x, title: x, event: true}); everSent(x); }catch(e){} } });
+
+/* ---------- small helpers ---------- */
+var pad = GM.pad;
+function todayISO(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+var TODAY = todayISO();
+function refreshToday(){ var t = todayISO(); if(t === TODAY) return false; TODAY = t; return true; }
+function fmt(s){ if(!GM.valid(s)) return ''; return new Date(s + 'T00:00:00Z').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'}); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function lsGet(k, d){ try{ var t = localStorage.getItem(k); return t ? JSON.parse(t) : d; }catch(e){ return d; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+var seq = 0; function uid(p){ return p + Date.now().toString(36) + (seq++).toString(36) + Math.random().toString(36).slice(2, 5); }
+var toastT = null;
+function say(t, undo){
+  var el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT);
+  if(undo){ var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.onclick = function(){ undo(); el.style.display = 'none'; }; el.appendChild(b); }
+  toastT = setTimeout(function(){ el.style.display = 'none'; }, undo ? 7000 : 4200);
+}
+var STAT_WORD = {waiting:'grafted, waiting', growing:'took, growing', fruiting:'has fruited', failed:'failed'};
+function vname(g){ return GM.unknown(g.variety) ? '?' : g.variety.trim(); }
+
+/* ---------- photos live in IndexedDB (localStorage is too small); if that's blocked, in memory for this visit ---------- */
+var MEM = {}, DB = null, URLS = {};
+function idb(){
+  if(DB) return DB;
+  DB = new Promise(function(res, rej){
+    try{ var r = indexedDB.open('graftmap', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('img'); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; r.onblocked = function(){ rej(new Error('blocked')); }; }
+    catch(e){ rej(e); }
+  });
+  return DB;
+}
+function imgPut(id, blob){
+  MEM[id] = blob;
+  return idb().then(function(db){ return new Promise(function(res, rej){ var tx = db.transaction('img', 'readwrite'); tx.objectStore('img').put(blob, id); tx.oncomplete = function(){ res(true); }; tx.onerror = function(){ rej(tx.error); }; tx.onabort = function(){ rej(tx.error); }; }); })
+    .catch(function(){ storeFail(); return false; });
+}
+function imgGet(id){
+  if(MEM[id]) return Promise.resolve(MEM[id]);
+  return idb().then(function(db){ return new Promise(function(res){ var r = db.transaction('img').objectStore('img').get(id); r.onsuccess = function(){ if(r.result) MEM[id] = r.result; res(r.result || null); }; r.onerror = function(){ res(null); }; }); }).catch(function(){ return null; });
+}
+function imgDel(id){ delete MEM[id]; if(URLS[id]){ URL.revokeObjectURL(URLS[id]); delete URLS[id]; } return idb().then(function(db){ db.transaction('img', 'readwrite').objectStore('img').delete(id); }).catch(function(){}); }
+var STORE_WARNED = false;
+function storeFail(){ if(STORE_WARNED) return; STORE_WARNED = true; trackOnce('store-fail'); $('noSave').classList.remove('hide'); $('noSave').querySelector('span').textContent = 'This browser won\'t store photos (private window or full storage). Your pins are kept, but save a backup file before you close the page or the photo will be gone.'; }
+function imgURL(id){
+  if(id === 'px') return Promise.resolve(EX_URL);   // the example tree's photo
+  if(URLS[id]) return Promise.resolve(URLS[id]);
+  return imgGet(id).then(function(b){ if(!b) return null; URLS[id] = URL.createObjectURL(b); return URLS[id]; });
+}
+/* a phone photo is 3–12 MB; keep it at 2000 px on the long side as JPEG (about 0.4–0.9 MB), turned the right way up */
+function loadImage(file){
+  return new Promise(function(res, rej){
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function(){ res({im: im, u: u}); };
+    im.onerror = function(){ URL.revokeObjectURL(u); rej(new Error('decode')); };
+    im.src = u;
+  });
+}
+function shrink(file){
+  return loadImage(file).then(function(o){
+    var s = GM.fit(o.im.naturalWidth, o.im.naturalHeight, 2000), c = document.createElement('canvas');
+    c.width = s.w; c.height = s.h; c.getContext('2d').drawImage(o.im, 0, 0, s.w, s.h);
+    URL.revokeObjectURL(o.u);
+    return new Promise(function(res, rej){ c.toBlob(function(b){ b ? res({blob: b, w: s.w, h: s.h}) : rej(new Error('blob')); }, 'image/jpeg', 0.85); });
+  });
+}
+
+/* ---------- the example tree: drawn here, so nothing to download ---------- */
+function exampleSVG(){
+  var br = function(pts, w){ return '<polyline points="' + pts + '" fill="none" stroke="#5b3f27" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>'; };
+  var leaf = function(x, y, r, c){ return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (c || '#5f8f3e') + '" opacity=".78"/>'; };
+  var s = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">' +
+    '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0ea"/><stop offset="1" stop-color="#eef0e2"/></linearGradient></defs>' +
+    '<rect width="1200" height="900" fill="url(#sk)"/><rect y="760" width="1200" height="140" fill="#8fae62"/><ellipse cx="600" cy="790" rx="260" ry="26" fill="#6f8f48"/>' +
+    '<rect x="70" y="600" width="12" height="190" fill="#9a8466"/><rect x="1110" y="600" width="12" height="190" fill="#9a8466"/><path d="M60 640H1200M60 700H1200" stroke="#9a8466" stroke-width="8"/>' +
+    leaf(230,290,70) + leaf(300,360,60,'#6b9a45') + leaf(440,230,72) + leaf(480,320,50,'#6b9a45') + leaf(615,165,78) + leaf(612,300,55,'#6b9a45') + leaf(800,225,72) + leaf(760,320,48,'#6b9a45') + leaf(1010,285,74) + leaf(930,390,56,'#6b9a45') + leaf(380,440,40,'#6b9a45') + leaf(800,470,42,'#6b9a45') +
+    br('600,800 600,560', 46) + br('600,610 400,450 300,380 230,300', 20) + br('600,590 480,350 440,230', 18) + br('600,570 612,330 615,160', 18) + br('600,590 705,400 760,320 800,230', 18) + br('600,620 780,470 900,400 960,360 1010,290', 20) +
+    br('400,450 360,520', 7) + br('480,350 530,300', 7) + br('705,400 650,330', 7) + br('900,400 920,470', 7) + br('300,380 260,420', 6) +
+    '<circle cx="238" cy="300" r="13" fill="#c0392b"/><circle cx="455" cy="238" r="12" fill="#b7a33a"/><circle cx="1000" cy="300" r="13" fill="#5a2c2c"/><circle cx="790" cy="236" r="12" fill="#c76a2a"/>' +
+    '<g transform="translate(700 812) rotate(-18)"><rect width="74" height="30" rx="6" fill="#dfe3e6" stroke="#8d969d" stroke-width="2"/><circle cx="12" cy="15" r="5" fill="#8fae62" stroke="#8d969d" stroke-width="2"/><text x="24" y="21" font-family="Georgia,serif" font-size="15" fill="#8d969d">H?ney</text></g>' +
+    '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+}
+var EX_URL = exampleSVG();
+function example(){
+  var gs = [
+    ['Honeycrisp', 2023, 'fruiting', 400, 450, 'Neighbour\'s tree'],
+    ['Liberty', 2023, 'growing', 255, 330, 'Club scion exchange'],
+    ['Ashmead\'s Kernel', 2024, 'growing', 480, 350, 'Club scion exchange'],
+    ['', 2022, 'fruiting', 612, 330, ''],
+    ['Golden Russet', 2025, 'waiting', 705, 400, 'Mail order'],
+    ['Wickson Crab', 2024, 'failed', 760, 320, 'Mail order'],
+    ['Liberty', 2024, 'growing', 780, 470, 'From graft 2'],
+    ['Black Oxford', 2025, 'waiting', 960, 360, 'Club scion exchange']], pins = {}, grafts = [];
+  gs.forEach(function(r, i){ var id = 'gx' + i; grafts.push({id: id, n: i + 1, variety: r[0], year: r[1], status: r[2], source: r[5], tag: '', note: i === 3 ? 'Tag gone by 2024. Red, late; maybe Spitzenburg?' : ''}); pins[id] = [r[3] / 1200, r[4] / 900]; });
+  return {v: 1, example: true, cur: 'tx', trees: [{id: 'tx', name: 'Back fence apple', kind: 'apple', ex: true, cur: 'px', grafts: grafts,
+          photos: [{id: 'px', label: 'Spring 2026', added: null, w: 1200, h: 900, pins: pins, ex: true}]}]};
+}
+
+/* ---------- state ---------- */
+var S = null, PRO = lsGet(PROKEY, null), SAVE_OK = true, ZOOM = 1, PRUNE = false, NAMES = !!lsGet('gms.names', false), SEL = null, PLACING = null, FIND = '';
+if(PRO && (typeof PRO !== 'object' || (PRO.email && typeof PRO.email !== 'string') || (PRO.gift && typeof PRO.gift !== 'string'))) PRO = null;
+function isPro(){ return !!(PRO && (PRO.email || PRO.gift)); }
+S = GM.clean(lsGet(KEY, null));
+if(S && !S.trees.length) S = null;
+if(!S) S = example();
+var PERSIST_ASKED = false;
+function save(){
+  var ok = lsSet(KEY, S); if(ok !== SAVE_OK){ SAVE_OK = ok; $('noSave').classList.toggle('hide', ok && !STORE_WARNED); }
+  if(ok && !PERSIST_ASKED && !S.example){ PERSIST_ASKED = true; try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){} }
+}
+function mine(){ return S.trees.filter(function(t){ return !t.ex; }); }
+function tree(){ for(var i = 0; i < S.trees.length; i++) if(S.trees[i].id === S.cur) return S.trees[i]; return S.trees[0] || null; }
+function photo(t){ t = t || tree(); if(!t) return null; for(var i = 0; i < t.photos.length; i++) if(t.photos[i].id === t.cur) return t.photos[i]; return t.photos[t.photos.length - 1] || null; }
+function graft(t, id){ for(var i = 0; i < t.grafts.length; i++) if(t.grafts[i].id === id) return t.grafts[i]; return null; }
+function clearExample(){
+  if(!S.example) return false;
+  S.trees.forEach(function(t){ if(t.ex) t.photos.forEach(function(p){ if(p.id !== 'px') imgDel(p.id); }); });
+  S.trees = mine(); S.example = false; S.cur = S.trees.length ? S.trees[0].id : null; track('example-cleared'); return true;
+}
+/* first use = first own action in this browser (kept in gms.fl, outside the map and its backups).
+   return-use = this browser comes back on a later calendar day, 12+ hours after its first use, with its own tree. Once per browser. */
+function firstUse(){ var f = lsGet('gms.fl', null); if(!f || !GM.valid(f.d) || !isFinite(f.t)) lsSet('gms.fl', {d: TODAY, t: Date.now()}); }
+function checkReturn(){ var f = lsGet('gms.fl', null); if(f && GM.valid(f.d) && f.d < TODAY && Date.now() - f.t > 12 * 3600e3) trackEver('return-use'); }
+function used(){
+  trackEver('tool-start'); firstUse(); checkReturn();
+  var dd = lsGet('gms.days', []); if(!Array.isArray(dd)) dd = [];
+  if(dd.indexOf(TODAY) < 0){ dd.push(TODAY); lsSet('gms.days', dd.slice(-60)); track('use-day'); }   // use-day: people x days, read as such
+}
+
+/* ---------- backup reminder: a map is touched a few times a year, and Safari clears a site's storage after 7 days without a visit ---------- */
+var IOS = /iP(hone|ad|od)/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function renderBackup(){
+  var n = 0; mine().forEach(function(t){ n += t.grafts.length; });
+  var due = n >= 3 && S.dirty && (!S.lastBackup || S.lastBackup < TODAY);
+  $('bkBar').classList.toggle('hide', !due);
+  if(due) $('bkText').innerHTML = '<b>Your map lives only in this browser.</b> ' + (IOS ? 'Safari can clear a site\'s photos after 7 days without a visit. Save' : 'Save') + ' a backup file now, and print or save the picture: that copy can\'t be cleared.';
+}
+function changed(){ S.dirty = true; }
+
+/* ---------- rendering ---------- */
+function renderAll(){
+  refreshToday();
+  var t = tree(), p = photo(t);
+  $('exBar').classList.toggle('hide', !S.example);
+  $('treeSel').innerHTML = S.trees.map(function(x){ return '<option value="' + esc(x.id) + '"' + (x === t ? ' selected' : '') + '>' + esc(x.name || 'Tree') + (x.ex ? ' (example)' : '') + '</option>'; }).join('');
+  $('photoSel').innerHTML = t ? t.photos.map(function(x, i){ return '<option value="' + esc(x.id) + '"' + (x === p ? ' selected' : '') + '>' + esc(x.label || ('Photo ' + (i + 1))) + '</option>'; }).join('') : '';
+  $('photoSel').classList.toggle('hide', !t || t.photos.length < 2);
+  $('btnRename').classList.toggle('hide', !t || t.ex);
+  $('optNames').checked = NAMES;
+  $('btnPrune').setAttribute('aria-pressed', PRUNE ? 'true' : 'false');
+  var hasPhoto = !!p;
+  $('canvas').classList.toggle('hide', !hasPhoto); $('emptyStage').classList.toggle('hide', hasPhoto);
+  $('canvas').style.width = (ZOOM * 100) + '%';
+  $('canvas').classList.toggle('prune', PRUNE);
+  if(p){
+    var want = p.id;
+    imgURL(p.id).then(function(u){ if(photo() !== p) return; if(!u){ $('photo').removeAttribute('src'); $('photo').alt = 'This photo isn\'t in this browser any more. Swap in a photo, or load a backup.'; showHint('Photo missing: swap in a new one, or load a backup file'); return; } if($('photo').getAttribute('data-id') !== want || $('photo').src !== u){ $('photo').src = u; $('photo').setAttribute('data-id', want); } $('photo').alt = 'Photo of ' + (t.name || 'the tree'); });
+  }
+  renderPins(); renderList(); renderBackup(); renderPro();
+  $('btnNewPhoto').classList.toggle('hide', !t || !p);
+  $('btnRepPhoto').classList.toggle('hide', !t || !p || !!t.ex);
+  $('photoNote').classList.toggle('hide', !t || !p || !!t.ex);
+}
+function showHint(txt){ var h = $('hint'); if(!txt){ h.classList.add('hide'); return; } h.textContent = txt; h.classList.remove('hide'); }
+function pinClass(g, only){ return 'pin ' + g.status + (GM.unknown(g.variety) && g.status !== 'failed' ? ' unk' : '') + (only[g.id] ? ' only' : '') + (SEL === g.id ? ' sel' : '') + (hit(g) ? ' hit' : ''); }
+function hit(g){ var q = FIND.trim(); if(!q) return false; if(q === '?') return GM.unknown(g.variety); var f = GM.norm(q); return !!f && (GM.norm(g.variety).indexOf(f) >= 0 || String(g.n) === q || (g.tag && GM.norm(g.tag) === f)); }
+function renderPins(){
+  var t = tree(), p = photo(t), cv = $('canvas');
+  [].slice.call(cv.querySelectorAll('.pin,.lbl')).forEach(function(e){ e.remove(); });
+  cv.classList.toggle('find', !!FIND.trim());
+  if(!t || !p) return;
+  var only = GM.onlyCopies(S.trees.filter(function(x){ return x.ex === t.ex; }));
+  t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).forEach(function(g){
+    var xy = p.pins[g.id]; if(!xy) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = pinClass(g, only); b.setAttribute('data-g', g.id);
+    b.style.left = (xy[0] * 100) + '%'; b.style.top = (xy[1] * 100) + '%';
+    b.setAttribute('aria-label', g.n + ': ' + (GM.unknown(g.variety) ? 'variety unknown' : g.variety) + (g.year ? ', grafted ' + g.year : '') + ', ' + STAT_WORD[g.status] + (only[g.id] ? ', only one of this variety' : ''));
+    b.textContent = String(g.n);
+    cv.appendChild(b);
+  });
+  layoutNames();
+  if(PLACING) showHint('Tap where graft ' + (graft(t, PLACING) || {}).n + ' is');
+  else if(!t.ex && !t.grafts.length) showHint('Tap the photo where a graft is');
+  else showHint('');
+}
+/* variety names beside the pins, placed so they don't cover each other or other pins (same rule as the saved picture) */
+function layoutNames(){
+  var cv = $('canvas'), t = tree(), p = photo(t);
+  [].slice.call(cv.querySelectorAll('.lbl')).forEach(function(e){ e.remove(); });
+  if(!NAMES || !t || !p) return;
+  var W = cv.clientWidth, H = cv.clientHeight; if(!W || !H) return;
+  var only = GM.onlyCopies(S.trees.filter(function(x){ return x.ex === t.ex; })), items = [], els = [];
+  t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).forEach(function(g){
+    var xy = p.pins[g.id]; if(!xy) return;
+    var e = document.createElement('span'); e.className = 'lbl' + (only[g.id] ? ' only' : '') + (hit(g) ? ' hit' : ''); e.textContent = vname(g); e.setAttribute('aria-hidden', 'true');
+    cv.appendChild(e); els.push(e); items.push({x: xy[0] * W, y: xy[1] * H, w: e.offsetWidth, h: e.offsetHeight});
+  });
+  GM.placeLabels(items, W, H, 17).forEach(function(bx, i){ els[i].style.transform = 'translate(' + Math.round(bx.x) + 'px,' + Math.round(bx.y) + 'px)'; });
+}
+var RZ = null; window.addEventListener('resize', function(){ clearTimeout(RZ); RZ = setTimeout(layoutNames, 150); });
+$('photo').addEventListener('load', layoutNames);
+function renderList(){
+  var t = tree(), p = photo(t), L = $('list');
+  if(!t){ L.innerHTML = ''; return; }
+  var only = GM.onlyCopies(S.trees.filter(function(x){ return x.ex === t.ex; })), live = t.grafts.filter(function(g){ return g.status !== 'failed'; });
+  var varieties = {}; live.forEach(function(g){ if(!GM.unknown(g.variety)) varieties[GM.norm(g.variety)] = 1; });
+  $('listTitle').textContent = t.name ? 'Grafts on ' + t.name : 'Grafts';
+  $('listCount').textContent = t.grafts.length ? Object.keys(varieties).length + ' varieties, ' + live.length + ' living grafts' : '';
+  var nOnly = t.grafts.filter(function(g){ return only[g.id]; }).length, others = S.trees.filter(function(x){ return x.ex === t.ex; }).length > 1;
+  $('pruneNote').classList.toggle('hide', !PRUNE);
+  if(PRUNE) $('pruneNote').innerHTML = nOnly ? '<b>' + nOnly + ' of these are the only graft of their variety' + (others ? ' on any of your trees' : '') + '.</b> Cut one of those branches and the variety is gone' + (others || isPro() ? '' : ' (from this tree; if you have it on another tree, Pro checks every tree)') + '.' : 'Every variety on this tree has more than one living graft' + (others ? ' across your trees' : '') + '.';
+  if(!t.grafts.length){ L.innerHTML = t.ex ? '' : '<p class="note">No pins yet. Tap the photo where a graft is: the union, or the base of the grafted branch.</p>'; return; }
+  L.innerHTML = t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).map(function(g){
+    var unk = GM.unknown(g.variety) && g.status !== 'failed', placed = p && p.pins[g.id];
+    var meta = [g.year ? 'grafted ' + g.year : '', STAT_WORD[g.status], g.source ? 'from ' + esc(g.source) : '', g.tag ? 'tag ' + esc(g.tag) : ''].filter(Boolean).join(' · ');
+    return '<div class="g' + (SEL === g.id ? ' sel' : '') + '" data-g="' + esc(g.id) + '" role="button" tabindex="0">' +
+      '<span class="num ' + g.status + (unk ? ' unk' : '') + '">' + g.n + '</span>' +
+      '<span style="min-width:0"><span class="v">' + (unk ? 'Variety unknown' : esc(g.variety)) + '</span><br><span class="s">' + meta + (g.note ? ' · ' + esc(g.note) : '') + '</span></span>' +
+      '<span>' + (only[g.id] ? '<span class="flag" title="No other living graft of this variety">only one</span>' : unk ? '<span class="flag q">tag lost?</span>' : '') +
+      (p && !placed ? ' <button class="btn small ghost" type="button" data-place="' + esc(g.id) + '">Place</button>' : '') + '</span></div>';
+  }).join('');
+}
+var lastSelEl = null;
+function select(id, scroll){
+  SEL = id; renderPins(); renderList();
+  if(scroll){ var pin = document.querySelector('.pin[data-g="' + id + '"]'); if(pin && pin.scrollIntoView) pin.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); }
+}
+function renderPro(){
+  [].forEach.call(document.querySelectorAll('.pp,#priceTag'), function(e){ e.textContent = PRICE; });
+  var href = CHECKOUT_HOME;
+  try{ var a = new URLSearchParams(location.search).get('a') || ''; if(!/^[A-Za-z0-9_-]{1,40}$/.test(a)) a = '';
+    if(a) lsSet('gms.aff', {a: a, t: Date.now()}); else { var s = lsGet('gms.aff', null); if(s && s.a && Date.now() - s.t < 60 * 864e5) a = String(s.a).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40); }
+    if(a) href = CHECKOUT_PLAN + '?a=' + encodeURIComponent(a); }catch(e){}
+  $('btnBuy').href = href;
+  $('proBuy').classList.toggle('hide', isPro());
+  if(isPro()) $('proState').innerHTML = '<p class="ok">Pro is on in this browser' + (PRO.email ? ' (' + esc(PRO.email) + ')' : '') + '. Add every tree and every photo you need.</p>';
+  else $('proState').innerHTML = /[?&]bought=1/.test(location.search) ? '<p class="ok">Thanks for buying! Enter the email you paid with to unlock.</p>' : '';
+}
+var AUTO_SCROLL = 0;
+function proGate(why){ track('pro-limit'); say(why + ' is part of Pro (' + PRICE + ' once).'); AUTO_SCROLL = Date.now(); $('proSec').scrollIntoView({behavior:'smooth'}); }
+
+/* ---------- photos in ---------- */
+var BUSY = false;
+function takePhoto(file, mode){   // mode: 'start' (first tree / another tree), 'new' (another photo of this tree), 'swap' (replace this photo)
+  if(!file || BUSY) return;
+  if(!/^image\//.test(file.type || 'image/') && !/\.(jpe?g|png|webp|heic|heif|gif)$/i.test(file.name || '')){ say('That isn\'t a picture.'); return; }
+  BUSY = true; say('Reading the photo…');
+  shrink(file).then(function(r){
+    var id = uid('p'), t;
+    return imgPut(id, r.blob).then(function(){
+      var lab = new Date().toLocaleDateString('en-US', {month:'short', year:'numeric'});
+      if(mode === 'start'){
+        clearExample();
+        t = {id: uid('t'), name: mine().length ? 'Tree ' + (mine().length + 1) : 'My tree', kind: '', ex: false, grafts: [], photos: [], cur: id};
+        S.trees.push(t); S.cur = t.id;
+        t.photos.push({id: id, label: lab, added: TODAY, w: r.w, h: r.h, pins: {}});
+        if(mine().length === 2) trackEver('tree-2');
+      } else {
+        t = tree(); var p = photo(t);
+        if(mode === 'swap' && p){
+          var old = p.id; p.id = id; p.w = r.w; p.h = r.h; p.added = TODAY; p.label = lab; t.cur = id; imgDel(old); track('photo-swap');
+        } else {
+          var np = {id: id, label: lab, added: TODAY, w: r.w, h: r.h, pins: {}};
+          t.photos.push(np); GM.carryPins(t, np); t.cur = id; trackEver('photo-2');
+        }
+      }
+      BUSY = false; changed(); save(); trackEver('photo-added'); used(); ZOOM = 1; SEL = null; PLACING = null; renderAll();
+      if(mode === 'start'){ say('Now tap the photo where a graft is.'); $('stage').scrollIntoView({behavior:'smooth', block:'start'}); setTimeout(renameAsk, 600); }
+      else say(t.grafts.length ? 'Pins carried over. Drag each one onto its branch.' : 'Photo added.');
+    });
+  }).catch(function(){ BUSY = false; track('photo-fail'); say('That photo wouldn\'t open in this browser. If it is HEIC, share it as JPEG (or take it from the phone\'s camera here).'); });
+}
+function renameAsk(){ var t = tree(); if(!t || t.ex) return; var n = prompt('Name this tree (e.g. "Back fence apple")', t.name || ''); if(n !== null && n.trim()){ t.name = n.trim().slice(0, 60); changed(); save(); renderAll(); } }
+$('photoIn').addEventListener('change', function(){ var f = this.files && this.files[0]; this.value = ''; if(!f) return; if(!S.example && !isPro() && mine().length >= FREE_TREES){ proGate('Another tree'); return; } takePhoto(f, 'start'); });
+$('photoTree').addEventListener('change', function(){ var f = this.files && this.files[0]; this.value = ''; if(f) takePhoto(f, 'start'); });
+$('photoNew').addEventListener('change', function(){ var f = this.files && this.files[0]; this.value = ''; if(f) takePhoto(f, 'new'); });
+$('photoRep').addEventListener('change', function(){ var f = this.files && this.files[0]; this.value = ''; if(f) takePhoto(f, 'swap'); });
+/* gates run before the file picker opens, so nobody picks a photo only to be told no */
+$('btnAddTree').addEventListener('click', function(e){ if(S.example) return; if(!isPro() && mine().length >= FREE_TREES){ e.preventDefault(); proGate('Another tree'); } });
+$('btnNewPhoto').addEventListener('click', function(e){ var t = tree(); if(t && t.ex){ e.preventDefault(); say('This is the example tree. Start with a photo of yours first.'); return; } if(t && !isPro() && t.photos.length >= FREE_PHOTOS){ e.preventDefault(); proGate('A second photo of the same tree'); } });
+
+/* ---------- pins: tap to add, tap to edit, drag to move ---------- */
+var DRAG = null;
+function fracAt(e){ var r = $('canvas').getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; }
+$('canvas').addEventListener('click', function(e){
+  if(e.target.closest('.pin')) return;
+  var t = tree(), p = photo(t); if(!t || !p) return;
+  if(t.ex){ say('This is the example tree. Tap "Start with a photo of my tree" to pin your own.'); return; }
+  if(!$('photo').getAttribute('src')){ say('The photo is missing. Swap in a new one first.'); return; }
+  var xy = fracAt(e);
+  if(PLACING){ var g = graft(t, PLACING); PLACING = null; if(g){ p.pins[g.id] = xy; changed(); save(); select(g.id); say('Graft ' + g.n + ' placed.'); } return; }
+  openEd(null, xy);
+});
+$('canvas').addEventListener('pointerdown', function(e){
+  var b = e.target.closest('.pin'); if(!b) return;
+  var t = tree(); DRAG = {el: b, id: b.getAttribute('data-g'), x: e.clientX, y: e.clientY, moved: false, ex: t && t.ex, pid: e.pointerId};
+  try{ b.setPointerCapture(e.pointerId); }catch(er){}
+});
+$('canvas').addEventListener('pointermove', function(e){
+  if(!DRAG || e.pointerId !== DRAG.pid) return;
+  if(!DRAG.moved && Math.abs(e.clientX - DRAG.x) + Math.abs(e.clientY - DRAG.y) < 7) return;
+  if(DRAG.ex) return;
+  if(!DRAG.moved) [].slice.call($('canvas').querySelectorAll('.lbl')).forEach(function(x){ x.remove(); });
+  DRAG.moved = true; DRAG.el.classList.add('drag'); e.preventDefault();
+  var xy = fracAt(e); DRAG.el.style.left = (xy[0] * 100) + '%'; DRAG.el.style.top = (xy[1] * 100) + '%';
+});
+function endDrag(e, cancel){
+  if(!DRAG || (e && e.pointerId !== DRAG.pid)) return;
+  var d = DRAG; DRAG = null; d.el.classList.remove('drag');
+  var t = tree(), p = photo(t);
+  if(d.moved && !cancel && p){ p.pins[d.id] = fracAt(e); changed(); save(); trackOnce('pin-moved'); select(d.id); }
+  else if(cancel){ renderPins(); }
+  else if(!d.moved){ select(d.id); openEd(d.id); }
+}
+$('canvas').addEventListener('pointerup', function(e){ endDrag(e, false); });
+$('canvas').addEventListener('pointercancel', function(e){ endDrag(e, true); });
+$('canvas').addEventListener('keydown', function(e){ var b = e.target.closest && e.target.closest('.pin'); if(b && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openEd(b.getAttribute('data-g')); } });
+
+/* ---------- graft dialog ---------- */
+var EDIT = null;
+function openEd(id, xy){
+  var t = tree(); if(!t) return;
+  var g = id ? graft(t, id) : null;
+  EDIT = {id: id, xy: xy || null};
+  var vs = {}; S.trees.forEach(function(x){ if(x.ex === t.ex) x.grafts.forEach(function(y){ if(!GM.unknown(y.variety)) vs[y.variety.trim()] = 1; }); });
+  $('varList').innerHTML = Object.keys(vs).sort().map(function(v){ return '<option value="' + esc(v) + '">'; }).join('');
+  $('edTitle').textContent = g ? 'Graft ' + g.n : 'New graft ' + GM.nextNum(t);
+  $('fVar').value = g ? g.variety : ''; $('fYear').value = g ? (g.year || '') : '';
+  $('fTag').value = g ? g.tag : ''; $('fSrc').value = g ? g.source : ''; $('fNote').value = g ? g.note : '';
+  var st = g ? g.status : 'growing'; [].forEach.call(document.querySelectorAll('#fStat input'), function(r){ r.checked = r.value === st; });
+  var info = '';
+  if(g){ var only = GM.onlyCopies(S.trees.filter(function(x){ return x.ex === t.ex; })), also = GM.alsoOn(S.trees.filter(function(x){ return x.ex === t.ex; }), t, g);
+    if(only[g.id]) info = '<b>The only living graft of ' + esc(g.variety) + '.</b> Prune around it.';
+    else if(also.length) info = 'Also on: ' + also.map(esc).join(', ') + '.';
+    var others = t.photos.filter(function(p){ return p.pins[g.id]; }).length; if(t.photos.length > 1) info += (info ? ' ' : '') + 'Pinned on ' + others + ' of ' + t.photos.length + ' photos.'; }
+  $('edInfo').innerHTML = info;
+  [].forEach.call(document.querySelectorAll('#edForm input'), function(i){ i.disabled = !!t.ex; });
+  $('btnSave').classList.toggle('hide', !!t.ex); $('btnDel').classList.toggle('hide', !g || !!t.ex);
+  $('btnCancel').textContent = t.ex ? 'Close' : 'Cancel';
+  var d = $('ed'); if(d.showModal) d.showModal(); else d.setAttribute('open', '');
+  if(!g) setTimeout(function(){ $('fVar').focus(); }, 30);
+}
+function closeEd(){ var d = $('ed'); if(d.close) try{ d.close(); }catch(e){} d.removeAttribute('open'); EDIT = null; }
+$('edForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var t = tree(), p = photo(t); if(!t || t.ex || !EDIT){ closeEd(); return; }
+  var st = (document.querySelector('#fStat input:checked') || {}).value || 'growing';
+  var yr = $('fYear').value.trim(), y = GM.year(yr);
+  if(yr && !y){ say('Year grafted: four digits, like ' + new Date().getFullYear() + '.'); $('fYear').focus(); return; }
+  var v = $('fVar').value.trim().slice(0, 60); if(v === '?') v = '';
+  var g = EDIT.id ? graft(t, EDIT.id) : null, isNew = !g;
+  if(isNew){ g = {id: uid('g'), n: GM.nextNum(t), variety: '', year: null, status: 'waiting', source: '', tag: '', note: ''}; t.grafts.push(g); if(p && EDIT.xy) p.pins[g.id] = EDIT.xy; }
+  g.variety = v; g.year = y; g.status = GM.STATUSES.indexOf(st) >= 0 ? st : 'waiting';
+  g.tag = $('fTag').value.trim().slice(0, 20); g.source = $('fSrc').value.trim().slice(0, 80); g.note = $('fNote').value.trim().slice(0, 300);
+  changed(); save(); closeEd(); select(g.id);
+  if(isNew){
+    trackEver('pin-added'); used();
+    if(GM.unknown(g.variety)) trackOnce('unknown-pin');
+    var n = 0; mine().forEach(function(x){ n += x.grafts.length; }); if(n >= 5) trackEver('pin-5');
+    say('Pinned ' + (GM.unknown(g.variety) ? 'an unknown variety' : g.variety) + '. Tap the next graft.');
+  }
+});
+$('btnCancel').addEventListener('click', closeEd);
+$('ed').addEventListener('cancel', function(){ EDIT = null; });
+$('btnDel').addEventListener('click', function(){
+  var t = tree(); if(!t || t.ex || !EDIT || !EDIT.id) return;
+  var g = graft(t, EDIT.id); if(!g) return;
+  var keepG = t.grafts.slice(), keepP = t.photos.map(function(p){ return p.pins[g.id]; });
+  t.grafts = t.grafts.filter(function(x){ return x.id !== g.id; }); t.photos.forEach(function(p){ delete p.pins[g.id]; });
+  changed(); save(); closeEd(); SEL = null; renderAll();
+  say('Deleted pin ' + g.n + '. If the graft died, "Failed" keeps it on the record instead.', function(){ var tt = tree(); if(tt !== t) return; t.grafts = keepG; t.photos.forEach(function(p, i){ if(keepP[i]) p.pins[g.id] = keepP[i]; }); save(); renderAll(); });
+});
+
+/* ---------- the picture: photo with numbered pins (and names), the list under it ---------- */
+var COLORS = {waiting:'#1d5d8c', growing:'#2d6a2c', fruiting:'#7c2a6a', failed:'#ffffff'};
+function drawMap(){
+  var t = tree(), p = photo(t);
+  if(!t || !p) return Promise.reject(new Error('nophoto'));
+  return imgURL(p.id).then(function(u){
+    if(!u) throw new Error('nophoto');
+    return new Promise(function(res, rej){ var im = new Image(); im.onload = function(){ res(im); }; im.onerror = rej; im.src = u; });
+  }).then(function(im){
+    var W = Math.max(1200, Math.min(2000, p.w || im.naturalWidth)), ph = Math.round(W * (p.h || im.naturalHeight) / (p.w || im.naturalWidth));
+    var only = GM.onlyCopies(S.trees.filter(function(x){ return x.ex === t.ex; }));
+    var gs = t.grafts.slice().sort(function(a, b){ return a.n - b.n; }), u = W / 1200, rowH = Math.round(34 * u), cols = gs.length > 10 ? 2 : 1;
+    var head = Math.round(70 * u), legend = Math.ceil(gs.length / cols) * rowH + Math.round(40 * u), H = head + ph + legend;
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
+    x.fillStyle = '#fbfaf6'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#2a2118'; x.font = '700 ' + Math.round(34 * u) + 'px "Zilla Slab", Georgia, serif'; x.textBaseline = 'middle';
+    x.fillText((t.name || 'Tree') + (p.label ? ' · ' + p.label : ''), 24 * u, head / 2);
+    x.font = '600 ' + Math.round(17 * u) + 'px system-ui, sans-serif'; x.textAlign = 'right';
+    x.fillText('Made ' + new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'}) + ' · samsbench.com/graft-map', W - 24 * u, head / 2); x.textAlign = 'left';
+    x.drawImage(im, 0, head, W, ph);
+    var r = Math.round(17 * u), pts = [];
+    gs.forEach(function(g){ var xy = p.pins[g.id]; if(xy) pts.push({g: g, x: xy[0] * W, y: head + xy[1] * ph}); });
+    if(NAMES){
+      x.font = '700 ' + Math.round(17 * u) + 'px system-ui, sans-serif';
+      var boxes = GM.placeLabels(pts.map(function(q){ return {x: q.x, y: q.y - head, w: x.measureText(vname(q.g)).width + 12 * u, h: 24 * u}; }), W, ph, r);
+      pts.forEach(function(q, i){ var b = boxes[i]; x.fillStyle = 'rgba(251,250,246,.93)'; roundRect(x, b.x, head + b.y, b.w, b.h, 6 * u); x.fill(); x.fillStyle = '#2a2118'; x.fillText(vname(q.g), b.x + 6 * u, head + b.y + b.h / 2); });
+    }
+    x.font = '700 ' + Math.round(17 * u) + 'px system-ui, sans-serif'; x.textAlign = 'center';
+    pts.forEach(function(q){ pinAt(x, q.x, q.y, r, q.g, only[q.g.id], u); });
+    x.textAlign = 'left';
+    var top = head + ph + Math.round(20 * u), cw = W / cols;
+    gs.forEach(function(g, i){
+      var col = i < Math.ceil(gs.length / cols) ? 0 : 1, row = col ? i - Math.ceil(gs.length / cols) : i, cx = 24 * u + col * cw, cy = top + row * rowH + rowH / 2;
+      x.textAlign = 'center'; pinAt(x, cx + 14 * u, cy, Math.round(14 * u), g, false, u * 0.85); x.textAlign = 'left';
+      x.fillStyle = '#2a2118'; x.font = '700 ' + Math.round(18 * u) + 'px system-ui, sans-serif';
+      var name = GM.unknown(g.variety) ? 'Variety unknown' : g.variety, tx = cx + 38 * u;
+      x.fillText(name, tx, cy); var w = x.measureText(name).width;
+      x.font = '500 ' + Math.round(16 * u) + 'px system-ui, sans-serif';
+      var meta = [g.year || '', STAT_WORD[g.status], only[g.id] ? 'ONLY ONE' : '', p.pins[g.id] ? '' : 'not on this photo'].filter(Boolean).join(' · ');
+      x.fillText(fitText(x, '  ' + meta, cw - (tx - col * cw) - w - 30 * u), tx + w, cy);
+    });
+    return c;
+  });
+}
+function fitText(x, s, max){ if(x.measureText(s).width <= max) return s; while(s.length > 4 && x.measureText(s + '…').width > max) s = s.slice(0, -1); return s + '…'; }
+function roundRect(x, a, b, w, h, r){ x.beginPath(); x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
+function pinAt(x, cx, cy, r, g, only, u){
+  var unk = GM.unknown(g.variety) && g.status !== 'failed';
+  if(only){ x.beginPath(); x.arc(cx, cy, r + 6 * u, 0, 7); x.fillStyle = '#f3c53a'; x.fill(); }
+  x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fillStyle = unk ? '#fbefcf' : COLORS[g.status]; x.fill();
+  x.lineWidth = 3 * u; x.strokeStyle = g.status === 'failed' ? '#a8231b' : unk ? '#8a5600' : '#ffffff'; x.stroke();
+  x.fillStyle = g.status === 'failed' ? '#a8231b' : unk ? '#8a5600' : '#ffffff'; x.fillText(String(g.n), cx, cy + 1);
+  if(g.status === 'failed'){ x.beginPath(); x.moveTo(cx - r * .7, cy); x.lineTo(cx + r * .7, cy); x.lineWidth = 2 * u; x.strokeStyle = '#a8231b'; x.stroke(); }
+}
+function fileName(ext){ var t = tree(); return 'graft-map-' + String((t && t.name) || 'tree').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) + '-' + TODAY + '.' + ext; }
+function mapOut(kind){ if(tree() && tree().ex) return; trackEver(kind); trackEver('map-out'); used(); }
+$('btnPng').addEventListener('click', function(){
+  if(document.fonts && document.fonts.load) try{ document.fonts.load('700 30px "Zilla Slab"'); }catch(e){}
+  drawMap().then(function(c){
+    c.toBlob(function(b){ if(!b){ say('Couldn\'t make the picture in this browser.'); return; } download(fileName('png'), b); mapOut('export-png'); say(IOS ? 'Picture ready. Save it to Photos or Files.' : 'Picture saved. Print it and keep it in a sleeve on the tree.'); }, 'image/png');
+  }).catch(function(er){ say(er && er.message === 'nophoto' ? 'Add a photo first.' : 'Couldn\'t make the picture in this browser.'); });
+});
+$('btnPrint').addEventListener('click', function(){
+  var t = tree();
+  drawMap().then(function(c){
+    var u = c.toDataURL('image/jpeg', 0.92);
+    $('sheet').innerHTML = '<img alt="" src="' + u + '">' + (t.grafts.some(function(g){ return g.note || g.source || g.tag; }) ? '<table><tr><th>#</th><th>Variety</th><th>Year</th><th>Scion from</th><th>Tag</th><th>Note</th></tr>' + t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).map(function(g){ return '<tr><td>' + g.n + '</td><td>' + esc(GM.unknown(g.variety) ? '?' : g.variety) + '</td><td>' + (g.year || '') + '</td><td>' + esc(g.source) + '</td><td>' + esc(g.tag) + '</td><td>' + esc(g.note) + '</td></tr>'; }).join('') + '</table>' : '');
+    document.body.classList.add('sheeting'); mapOut('print-sheet');
+    setTimeout(function(){ window.print(); setTimeout(function(){ document.body.classList.remove('sheeting'); }, 800); }, 120);
+  }).catch(function(er){ say(er && er.message === 'nophoto' ? 'Add a photo first.' : 'Couldn\'t make the picture in this browser.'); });
+});
+window.addEventListener('afterprint', function(){ document.body.classList.remove('sheeting'); });
+function download(name, blob){
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+$('btnCsv').addEventListener('click', function(){
+  if(S.example){ say('This is the example tree. Start with a photo of yours first.'); return; }
+  if(!isPro()) return proGate('The spreadsheet of every graft');
+  download('graft-map-' + TODAY + '.csv', new Blob([GM.csv(mine())], {type: 'text/csv'})); track('csv-export');
+});
+
+/* ---------- other controls ---------- */
+$('treeSel').addEventListener('change', function(){ S.cur = this.value; SEL = null; PLACING = null; save(); renderAll(); });
+$('photoSel').addEventListener('change', function(){ var t = tree(); t.cur = this.value; SEL = null; PLACING = null; save(); renderAll(); });
+$('btnRename').addEventListener('click', renameAsk);
+function zoomTo(z){ var st = $('stage'), fx = (st.scrollLeft + st.clientWidth / 2) / (st.scrollWidth || 1), fy = (st.scrollTop + st.clientHeight / 2) / (st.scrollHeight || 1); ZOOM = Math.max(1, Math.min(4, z)); $('canvas').style.width = (ZOOM * 100) + '%'; layoutNames(); st.scrollLeft = fx * st.scrollWidth - st.clientWidth / 2; st.scrollTop = fy * st.scrollHeight - st.clientHeight / 2; }
+$('zIn').addEventListener('click', function(){ zoomTo(ZOOM * 1.6); });
+$('zOut').addEventListener('click', function(){ zoomTo(ZOOM / 1.6); });
+$('btnPrune').addEventListener('click', function(){ PRUNE = !PRUNE; if(PRUNE && !tree().ex) trackEver('prune-view'); renderAll(); });
+$('optNames').addEventListener('change', function(){ NAMES = this.checked; lsSet('gms.names', NAMES); if(NAMES) trackOnce('names-on'); renderPins(); });
+$('find').addEventListener('input', function(){ FIND = this.value; if(FIND.trim()) trackOnce('find-used'); renderPins(); });
+$('list').addEventListener('click', function(e){
+  var pl = e.target.closest('[data-place]'); if(pl){ PLACING = pl.getAttribute('data-place'); renderPins(); $('stage').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  var r = e.target.closest('.g'); if(!r) return; var id = r.getAttribute('data-g');
+  if(SEL === id) openEd(id); else select(id, true);
+});
+$('list').addEventListener('keydown', function(e){ var r = e.target.closest('.g'); if(r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openEd(r.getAttribute('data-g')); } });
+function copyText(text, okMsg){
+  function fallback(){ var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); say(okMsg); }catch(e){ say('Copy failed. The link is ' + text); } document.body.removeChild(ta); }
+  try{ if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(function(){ say(okMsg); }, fallback); } else fallback(); }catch(e){ fallback(); }
+}
+$('btnShare').addEventListener('click', function(){ copyText(shareLink(), 'Link copied. Paste it into a message or email.'); track('share-copy'); });
+
+/* ---------- backup: the map and every photo in one file ---------- */
+function blobToData(b){ return new Promise(function(res){ var r = new FileReader(); r.onload = function(){ res(String(r.result)); }; r.onerror = function(){ res(null); }; r.readAsDataURL(b); }); }
+function dataToBlob(d){ var m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(d || ''); if(!m) return null; var s = atob(m[2]), a = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], {type: m[1]}); }
+function backup(){
+  if(S.example){ say('Nothing of yours to back up yet.'); return; }
+  refreshToday(); var ids = []; mine().forEach(function(t){ t.photos.forEach(function(p){ ids.push(p.id); }); });
+  Promise.all(ids.map(function(id){ return imgGet(id).then(function(b){ return b ? blobToData(b) : null; }); })).then(function(ds){
+    var imgs = {}, miss = 0; ids.forEach(function(id, i){ if(ds[i]) imgs[id] = ds[i]; else miss++; });
+    S.lastBackup = TODAY; S.dirty = false; save();
+    download('graft-map-backup-' + TODAY + '.json', new Blob([JSON.stringify({app: 'graft-map', state: S, images: imgs})], {type: 'application/json'}));
+    track('backup'); renderBackup();
+    say(miss ? 'Backup saved, but ' + miss + ' photo(s) were already missing from this browser.' : 'Backup saved: the map and ' + ids.length + ' photo(s).');
+  });
+}
+$('btnBackup').addEventListener('click', backup);
+$('btnBackup2').addEventListener('click', backup);
+$('fileIn').addEventListener('change', function(){
+  var f = this.files && this.files[0]; this.value = ''; if(!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var j = null, st = null; try{ j = JSON.parse(rd.result); st = GM.clean(j && j.state); }catch(e){}
+    if(!st || !st.trees.length){ say('That file isn\'t a Graft Map backup.'); return; }
+    st.trees.forEach(function(t){ t.ex = false; }); st.example = false;
+    if(!isPro() && (st.trees.length > FREE_TREES || st.trees.some(function(t){ return t.photos.length > FREE_PHOTOS; }))){ proGate('A backup with more than one tree or photo'); return; }
+    var n = 0; mine().forEach(function(t){ n += t.grafts.length; });
+    if(n && !confirm('Replace the map here (' + mine().length + ' tree(s), ' + n + ' pins) with the backup (' + st.trees.length + ' tree(s))?')) return;
+    var imgs = (j && j.images) || {}, puts = [];
+    st.trees.forEach(function(t){ t.photos.forEach(function(p){ var b = dataToBlob(imgs[p.id]); if(b) puts.push(imgPut(p.id, b)); }); });
+    Promise.all(puts).then(function(){ S = st; S.dirty = false; S.lastBackup = TODAY; save(); track('restore'); SEL = null; renderAll(); say('Backup loaded.'); });
+  };
+  rd.readAsText(f);
+});
+
+/* ---------- Pro unlock ---------- */
+function sha256hex(s){ return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }); }
+var unlocking = false;
+function unlock(){
+  var v = $('proKey').value.trim(), msg = $('proMsg');
+  if(unlocking) return;
+  if(!v){ msg.innerHTML = '<span class="err">Type the email you paid with, or your gift code.</span>'; return; }
+  if(v.indexOf('@') < 0){
+    if(!window.crypto || !crypto.subtle){ msg.innerHTML = '<span class="err">This browser can\'t check codes. Try another browser.</span>'; return; }
+    unlocking = true; msg.textContent = 'Checking…';
+    sha256hex(v.toUpperCase().replace(/[^A-Z0-9]/g, '')).then(function(hx){ return giftAsk(hx).then(function(ok){ return [hx, ok]; }); }).then(function(r){
+      unlocking = false;
+      if(r[1]){ PRO = {gift: r[0].slice(0, 12)}; lsSet(PROKEY, PRO); track('pro-gift'); track('gift-' + r[0].slice(0, 8)); msg.textContent = ''; renderAll(); say('Pro unlocked. Enjoy!'); }
+      else { track('code-miss'); msg.innerHTML = '<span class="err">That code didn\'t match. Check the letters, or use the email you paid with.</span>'; }
+    }, function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t check that code right now. It may be fine: wait a few minutes and try again.</span>'; });
+    return;
+  }
+  unlocking = true; msg.textContent = 'Checking…';
+  fetch(VERIFY_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app:APP_KEY, email:v})})
+    .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function(j){
+      unlocking = false;
+      if(j && j.ok && j.valid){ PRO = {email:v.toLowerCase()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
+      else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No purchase found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
+      else throw new Error('bad reply');
+    }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker right now. Check your connection, or wait a few minutes and try again.</span>'; });
+}
+['click', 'auxclick'].forEach(function(t){ $('btnBuy').addEventListener(t, function(e){ if(t === 'auxclick' && e.button !== 1) return; trackNow('buy-click'); }); });
+$('btnUnlock').addEventListener('click', unlock);
+$('proKey').addEventListener('keydown', function(e){ if(e.key === 'Enter') unlock(); });
+
+/* another tab saved: take its copy unless a dialog is open */
+function adoptOther(){ var st = GM.clean(lsGet(KEY, null)); if(st && st.trees.length){ S = st; } PRO = lsGet(PROKEY, null); if($('ed').open || DRAG) return; HUSH = true; try{ renderAll(); }finally{ HUSH = false; } }
+window.addEventListener('storage', function(e){ if(e.key === KEY || e.key === PROKEY || e.key === null) adoptOther(); });
+['visibilitychange', 'pageshow'].forEach(function(n){ window.addEventListener(n, function(){ if(document.visibilityState !== 'hidden' && refreshToday() && !$('ed').open){ HUSH = true; try{ renderAll(); }finally{ HUSH = false; } } }); });
+
+if(!lsSet('gms.probe', 1)){ SAVE_OK = false; $('noSave').classList.remove('hide'); }
+var INAPP = /FBAN|FBAV|Instagram|Line\/|; wv\)/.test(navigator.userAgent || '');
+if(INAPP){ track('inapp'); $('noSave').querySelector('span').textContent = 'You opened this inside an app (Facebook, Instagram…). Its browser may not keep your photos: open the page in Safari or Chrome (menu ⋯ → Open in browser) before you start.'; $('noSave').classList.remove('hide'); }
+renderAll();
+try{ var seenPro = false; new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro() && Date.now() - AUTO_SCROLL > 1500 && document.visibilityState === 'visible'){ seenPro = true; track('pro-view'); } }); }, {threshold: 0.5}).observe($('proSec')); }catch(e){}
+if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.onload = function(){ if(!GC_READY) GC_READY = Date.now(); }; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count'); if(SELFTEST) gs.setAttribute('data-goatcounter-settings', '{"no_onload": true}'); document.head.appendChild(gs); }   // self-test: no pageview, so /graft-map visits stay real
+(function(){
+  var q = new URLSearchParams(location.search);
+  var via = (q.get('via') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20), af = (q.get('a') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  if(VIA_EV) fireVia();
+  if(af) track('aff-' + af);
+  if(q.get('bought') === '1'){ trackOnce('bought-return'); if(!isPro()) setTimeout(function(){ AUTO_SCROLL = Date.now(); $('proSec').scrollIntoView(); $('proKey').focus(); }, 400); }
+  if(via.indexOf('selftest') === 0 && q.get('fire') === 'all'){ setTimeout(function(){ ALL_EVENTS.forEach(function(n){ track(n); }); QUEUE.push('!pv:/graft-map/selftest-pv'); drain(); }, 6000); }   // self-test waits 6 s after via-* before the rest
+  if(!SELFTEST && mine().some(function(t){ return t.grafts.length; })) checkReturn();   // opened its own map on a later day
+})();
+/* ---------- paid pass-on links (11-30; the same block as the other tools, only its last line differs) ---------- */
+(function(P, OWN, RE, HOME, PRICE){
+  var K = P + '.paid', MINE = P + '.pown', D60 = 60 * 864e5, tier = PRICE.replace('$', ''), m = null, now = null, table = null;
+  function get(k){ var s = null; try{ s = localStorage.getItem(k); return JSON.parse(s); }catch(e){ return s; } }
+  function set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function mine(x){ return [].concat(get(OWN), get(MINE)).indexOf(x) >= 0; }
+  function src(){ var r = now || get(K); return r && Date.now() - r.t < D60 && !mine(r.v) ? r.v : ''; }
+  function aff(){ var s = get(P + '.aff'); return s && (typeof s !== 'object' || (s.a && Date.now() - s.t < D60)); }
+  try{ m = RE.exec((new URLSearchParams(location.search).get('via') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20)); }catch(e){}
+  if(m && m[2]){ if(!mine(m[1])) set(K, now = {v: m[1], t: Date.now()}); }
+  else if(m){
+    if(!mine(m[1])) set(MINE, [m[1]].concat(get(MINE) || []).slice(0, 20));
+    try{ if((get(K) || {}).v === m[1]) localStorage.removeItem(K); }catch(e){}
+  }
+  if(src()) try{
+    var ac = new AbortController(); setTimeout(function(){ ac.abort(); }, 3000);
+    fetch('https://samsbench.com/data/paid.json', {signal: ac.signal}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ table = j; }).catch(function(){});
+  }catch(e){}
+  function swap(e){ try{
+    var a = e.button !== 2 && e.target.closest('a'), x = src(), r, was;
+    if(!a || a.href !== HOME || !x || !table || aff() || !(r = table[x][tier]) || Number(String(r.price).replace('$', '')) !== Number(tier)) return;
+    if(typeof r.url !== 'string' || !/^https:\/\/whop\.com\/checkout\/ch_[A-Za-z0-9]+\/?$/.test(r.url)) return;
+    was = a.getAttribute('href'); a.href = r.url;
+    setTimeout(function(){ if(a.href === r.url) a.setAttribute('href', was); }, 0);
+  }catch(err){} }
+  ['click', 'auxclick'].forEach(function(t){ document.addEventListener(t, swap, true); });
+})('gms', 'gms.vias', /^(gmb\d{4}|gm[a-z0-9]{3})(-s)?$/, CHECKOUT_HOME, PRICE);
+window.GMS = {events:ALL_EVENTS, funnel:FUNNEL_EV, state:function(){ return S; }, pending:function(){ return QUEUE.length + (SENDING ? 1 : 0); }, queue:function(){ return [QUEUE.slice(), SENDING, GC_READY, WAITS]; }, today:TODAY, shareLink:shareLink, drawMap:drawMap};   // for tests
+})();
+</script>
+</body>
+</html>
