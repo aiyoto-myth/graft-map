@@ -466,7 +466,8 @@ var FUNNEL_EV = {'paste-list':1, 'start-tap':1, 'photo-fail':1, 'map-out-empty':
                  'photo-2':1, 'tree-2':1, 'csv-export':1, 'pro-view':1, 'pro-limit':1, 'buy-click':1, 'bought-return':1, 'pro-unlocked':1, 'pro-gift':1, 'share-copy':1};
 var ALL_EVENTS = ['paste-list','start-tap','map-out-empty','map-out-inapp','restore-wipe','buy-1','tool-start','photo-added','pin-added','pin-5','map-out','export-png','print-sheet','return-use','prune-view','unknown-pin','photo-2','tree-2','csv-export',
                   'pro-view','pro-limit','buy-click','bought-return','pro-unlocked','pro-gift','share-copy','pro-notfound','code-miss','backup','restore','example-cleared',
-                  'photo-fail','pin-moved','photo-swap','find-used','names-on','inapp','store-fail','use-day'];
+                  'photo-fail','pin-moved','photo-swap','find-used','names-on','inapp','store-fail','use-day',
+                  'u-start','u-result','u-export','u-wall','u-return','u-size-1','u-size-2','u-size-3-5','u-size-6-10','u-size-11-20','u-size-21-50','u-size-51+'];
 var ONCE = {}, QUEUE = [], SENDING = false, GC_READY = 0, WAITS = 0, HUSH = false;
 try{ if(new URLSearchParams(location.search).has('skipgc') || localStorage.getItem('skipgc')) GC_CODE = ''; }catch(e){}
 /* one hit every 700 ms, first one 1.5 s after count.js loads (GoatCounter drops more than ~4/s per visitor). Self-tests send only "<event>.selftest*". */
@@ -488,6 +489,43 @@ function drain(){
   setTimeout(function(){ SENDING = false; drain(); }, 700);
 }
 function trackOnce(name){ if(ONCE[name]) return; ONCE[name] = 1; track(name); }
+/* ---------- unified funnel (marketing/FUNNEL_STANDARD.md, 12-06): extra u-* events next to the ones above, each once per tab;
+   every one also goes out as "<event>.mail" (the page's source is a letter code gm???/gmb#### or its -s pass-on: groups gm/gmc/gmb + mail/share)
+   or "<event>.web". A self-test sends only "<event>.selftest*" (track does that). Own data = trees of their own (the example tree can't be edited).
+   u-size-<band>: own trees (the free line counts trees); the highest band sent is kept in gms.u.size and every band between it and a new one
+   is sent once, so u-size-X counts browsers whose data ever reached X. ---------- */
+var U_ONCE = {}, U_MAIL = /^gm[cb]?(mail|share)$/.test(SRC), U_SZ = -1, U_TOUCH = false;
+var U_BANDS = [[1, '1'], [2, '2'], [3, '3-5'], [6, '6-10'], [11, '11-20'], [21, '21-50'], [51, '51+']];
+function uSend(n){ if(!GC_CODE || HUSH) return; if(SELFTEST){ track(n); return; } try{ QUEUE.push(n); QUEUE.push(n + (U_MAIL ? '.mail' : '.web')); drain(); }catch(e){} }
+function uOnce(n){ if(HUSH || U_ONCE[n]) return; U_ONCE[n] = 1; uSend(n); }
+function uSize(c){
+  if(SELFTEST || HUSH) return;
+  var k = -1; U_BANDS.forEach(function(b, i){ if(c >= b[0]) k = i; });
+  try{ var h = parseInt(localStorage.getItem('gms.u.size'), 10); if(h >= 0 && h < U_BANDS.length && h > U_SZ) U_SZ = h; }catch(e){}   // read every time: another tab may have sent it
+  if(k <= U_SZ) return;
+  for(var i = U_SZ + 1; i <= k; i++) uSend('u-size-' + U_BANDS[i][1]);
+  U_SZ = k; try{ localStorage.setItem('gms.u.size', String(k)); }catch(e){}
+}
+function uToday(){ var d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+/* the day own data was first seen here (gms.u.day); opening the page on a later day with own trees still saved is u-return */
+function uDay(own, atLoad){
+  if(SELFTEST) return;
+  try{
+    var t = parseInt(localStorage.getItem('gms.u.day'), 10);
+    if(!own){ if(atLoad) localStorage.removeItem('gms.u.day'); return; }
+    if(!(t > 0)) localStorage.setItem('gms.u.day', String(uToday()));
+    else if(atLoad && t < uToday()) uOnce('u-return');
+  }catch(e){}
+}
+/* after every save: u-start once this tab changed their own map; u-result once one of their photos has a pin */
+function uCheck(){
+  if(HUSH || !S) return;
+  var m = mine(); if(!m.length) return;
+  if(U_TOUCH) uOnce('u-start');
+  uSize(m.length); uDay(true, false);
+  if(U_TOUCH && m.some(function(t){ return t.photos.some(function(p){ return Object.keys(p.pins).length > 0; }); })) uOnce('u-result');
+}
+function uExport(any){ if(any || (S && mine().length)) uOnce('u-export'); }   // the example tree doesn't count; the share link always does
 /* once per browser, ever (kept in localStorage outside the map, not in backups): these count people, not people x days.
    Marked "sent" only after count() was called for it, so closing the page first doesn't lose it for good. */
 var EVER = {};
@@ -613,6 +651,7 @@ var PERSIST_ASKED = false;
 function save(){
   var ok = lsSet(KEY, S); try{ renderBackup(); }catch(e){} if(ok !== SAVE_OK){ SAVE_OK = ok; $('noSave').classList.toggle('hide', ok && !STORE_WARNED); }
   if(ok && !PERSIST_ASKED && !S.example){ PERSIST_ASKED = true; try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){} }
+  uCheck();
 }
 function mine(){ return S.trees.filter(function(t){ return !t.ex; }); }
 function tree(){ for(var i = 0; i < S.trees.length; i++) if(S.trees[i].id === S.cur) return S.trees[i]; return S.trees[0] || null; }
@@ -641,7 +680,7 @@ function renderBackup(){
   $('bkBar').classList.toggle('hide', !due);
   if(due) $('bkText').innerHTML = '<b>Your map lives only in this browser.</b> ' + (IOS ? 'Safari can clear this whole map, pins and photos, after 7 days without a visit. Save' : 'Save') + ' a backup file now, and save or print the picture: those copies stay yours.';
 }
-function changed(){ S.dirty = true; }
+function changed(){ S.dirty = true; U_TOUCH = true; }
 
 /* ---------- rendering ---------- */
 function renderAll(){
@@ -748,7 +787,7 @@ function renderPro(){
   else $('proState').innerHTML = /[?&]bought=1/.test(location.search) ? '<p class="ok">Thanks for buying! Enter the email you paid with to unlock.</p>' : '';
 }
 var AUTO_SCROLL = 0;
-function proGate(why){ track('pro-limit'); say(why + ' is part of Pro (' + PRICE + ' once).'); AUTO_SCROLL = Date.now(); $('proSec').scrollIntoView({behavior:'smooth'}); }
+function proGate(why){ track('pro-limit'); uOnce('u-wall'); say(why + ' is part of Pro (' + PRICE + ' once).'); AUTO_SCROLL = Date.now(); $('proSec').scrollIntoView({behavior:'smooth'}); }
 
 /* ---------- photos in ---------- */
 var BUSY = false;
@@ -954,7 +993,7 @@ function mapOut(kind){
   var t = tree(), p = photo(t); if(!t || t.ex) return;
   if(!p || !Object.keys(p.pins).length){ trackOnce('map-out-empty'); return; }
   if(INAPP){ trackOnce('map-out-inapp'); return; }
-  trackEverNow(kind); trackEverNow('map-out'); used();
+  trackEverNow(kind); trackEverNow('map-out'); used(); uExport(false);
 }
 $('btnPng').addEventListener('click', function(){
   drawMap().then(function(c){
@@ -982,7 +1021,7 @@ function download(name, blob){
 $('btnCsv').addEventListener('click', function(){
   if(S.example){ say('This is the example tree. Start with a photo of yours first.'); return; }
   if(!isPro()) return proGate('The spreadsheet of every graft');
-  download('graft-map-' + TODAY + '.csv', new Blob([GM.csv(mine())], {type: 'text/csv'})); track('csv-export');
+  download('graft-map-' + TODAY + '.csv', new Blob([GM.csv(mine())], {type: 'text/csv'})); track('csv-export'); uExport(false);
 });
 
 /* ---------- other controls ---------- */
@@ -1047,7 +1086,7 @@ function copyText(text, okMsg){
   function fallback(){ var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); say(okMsg); }catch(e){ say('Copy failed. The link is ' + text); } document.body.removeChild(ta); }
   try{ if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(function(){ say(okMsg); }, fallback); } else fallback(); }catch(e){ fallback(); }
 }
-$('btnShare').addEventListener('click', function(){ copyText(shareLink(), 'Link copied. Paste it into a message or email.'); track('share-copy'); });
+$('btnShare').addEventListener('click', function(){ copyText(shareLink(), 'Link copied. Paste it into a message or email.'); track('share-copy'); uExport(true); });
 
 /* ---------- backup: the map and every photo in one file ---------- */
 function blobToData(b){ return new Promise(function(res){ var r = new FileReader(); r.onload = function(){ res(String(r.result)); }; r.onerror = function(){ res(null); }; r.readAsDataURL(b); }); }
@@ -1059,7 +1098,7 @@ function backup(){
     var imgs = {}, miss = 0; ids.forEach(function(id, i){ if(ds[i]) imgs[id] = ds[i]; else miss++; });
     S.lastBackup = TODAY; S.dirty = false; save();
     download('graft-map-backup-' + TODAY + '.json', new Blob([JSON.stringify({app: 'graft-map', state: S, images: imgs, pro: isPro() ? PRO : null})], {type: 'application/json'}));
-    track('backup'); renderBackup();
+    track('backup'); uExport(false); renderBackup();
     say(miss ? 'Backup saved, but ' + miss + ' photo(s) were already missing from this browser.' : 'Backup saved: the map and ' + ids.length + ' photo(s).');
   });
 }
@@ -1078,7 +1117,7 @@ $('fileIn').addEventListener('change', function(){
     if(n && !confirm('Replace the map here (' + mine().length + ' tree(s), ' + n + ' pins) with the backup (' + st.trees.length + ' tree(s))?')) return;
     var imgs = (j && j.images) || {}, puts = [];
     st.trees.forEach(function(t){ t.photos.forEach(function(p){ var b = dataToBlob(imgs[p.id]); if(b) puts.push(imgPut(p.id, b)); }); });
-    Promise.all(puts).then(function(){ S = st; S.dirty = false; S.lastBackup = TODAY; save(); track('restore'); if(wiped) trackEver('restore-wipe'); SEL = null; renderAll(); say('Backup loaded.'); });
+    Promise.all(puts).then(function(){ S = st; S.dirty = false; S.lastBackup = TODAY; U_TOUCH = true; save(); track('restore'); if(wiped) trackEver('restore-wipe'); SEL = null; renderAll(); say('Backup loaded.'); });
   };
   rd.readAsText(f);
 });
@@ -1130,6 +1169,7 @@ if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.onlo
   var via = (q.get('via') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20), af = (q.get('a') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
   if(VIA_EV) fireVia();
   if(af) track('aff-' + af);
+  var uo = mine().length; uDay(uo > 0, true); if(uo) uSize(uo);   // u-return, and the size band of trees saved before this visit
   if(q.get('bought') === '1'){ trackEver('bought-return'); if(!isPro()) setTimeout(function(){ AUTO_SCROLL = Date.now(); $('proSec').scrollIntoView(); $('proKey').focus(); }, 400); }
   if(via.indexOf('selftest') === 0 && q.get('fire') === 'all'){ setTimeout(function(){ ALL_EVENTS.forEach(function(n){ track(n); }); QUEUE.push('!pv:/graft-map/selftest-pv'); drain(); }, 6000); }   // self-test waits 6 s after via-* before the rest
   if(!SELFTEST && mine().some(function(t){ return t.grafts.length; })){ var rt = function(){ if(document.visibilityState !== 'visible') return; ['pointerdown', 'keydown'].forEach(function(n){ document.removeEventListener(n, rt, true); }); checkReturn(); }; ['pointerdown', 'keydown'].forEach(function(n){ document.addEventListener(n, rt, true); }); }   // r1 #18: back on a later day AND touched the page
