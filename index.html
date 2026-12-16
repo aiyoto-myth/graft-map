@@ -191,7 +191,7 @@ dialog .fields .w{grid-column:1/-1}
 </div>
 
 <section id="proSec">
-  <h2>Graft Map Pro · <span id="priceTag">$12</span> once</h2>
+  <h2>Graft Map Pro · first month free, then <span id="priceTag">$3</span> a month</h2>
   <p style="margin:0">The free map holds one tree, every graft on it, and one photo you can swap for a newer one. Pro is for the rest of the orchard:</p>
   <ul>
     <li>Every tree you have. "Only one branch left" checks every tree at once, so a variety you also have on another tree isn't flagged.</li>
@@ -200,9 +200,9 @@ dialog .fields .w{grid-column:1/-1}
   </ul>
   <div id="proState"></div>
   <div id="proBuy">
-    <div class="row"><a class="btn" id="btnBuy" href="#" rel="noopener">Get Pro for <span class="pp">$12</span></a><span>Pay once. No subscription.</span></div>
+    <div class="row"><a class="btn" id="btnBuy" href="#" rel="noopener">Try Pro free for a month</a><span>Then <span class="pp">$3</span> a month. Cancel any time.</span></div>
     <p style="margin:8px 0 12px;font-size:14px">Secure checkout by Whop, a payment company. Card, Apple Pay or PayPal.</p>
-    <label for="proKey"><b>Got a code from a club, nursery or newsletter? Type it here. Already bought? Enter the email you paid with.</b></label>
+    <label for="proKey"><b>Got a code from a club, nursery or newsletter? Type it here. Already signed up or bought? Enter the email you used at checkout.</b></label>
     <div class="row" style="margin-top:6px"><input type="email" id="proKey" placeholder="you@example.com or gift code" style="flex:1 1 220px"><button class="btn ghost" id="btnUnlock" type="button">Unlock Pro</button></div>
     <div id="proMsg" style="margin-top:6px"></div>
   </div>
@@ -418,9 +418,9 @@ var $ = function(id){ return document.getElementById(id); };
 var SITE = 'https://samsbench.com/graft-map/';
 var APP_KEY = 'graft-map';
 var VERIFY_URL = 'https://app-bizz-api.whop.site/api/verify';
-var CHECKOUT_HOME = 'https://whop.com/checkout/ch_6xmLfoOGtEUpZVo/';
-var CHECKOUT_PLAN = 'https://whop.com/checkout/plan_WyZEbIbFWM2Nc';
-var PRICE = '$12';
+var CHECKOUT_HOME = 'https://whop.com/checkout/ch_f2m5FMXCE7uoiPk/';
+var CHECKOUT_PLAN = 'https://whop.com/checkout/plan_iusCXM8QO2rC0';
+var PRICE = '$3';
 /* gift codes are checked by app-bizz-api (FACTORY 4): only their fingerprints, and only on the server (gift_hashes.json) */
 function giftAsk(h){ return fetch(VERIFY_URL, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({app:APP_KEY, gift:h})}).then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function(j){ if(!j || !j.ok) throw new Error('bad reply'); return !!j.valid; }); }
 var GIFT_LEGACY = [];   // build.py leaves this empty
@@ -465,7 +465,7 @@ function shareLink(){ var own = ownCodes(); return SITE + '?via=' + (own.length 
 var FUNNEL_EV = {'paste-list':1, 'start-tap':1, 'photo-fail':1, 'map-out-empty':1, 'map-out-inapp':1, 'restore-wipe':1, 'buy-1':1, 'tool-start':1, 'photo-added':1, 'pin-added':1, 'pin-5':1, 'map-out':1, 'export-png':1, 'print-sheet':1, 'return-use':1, 'prune-view':1, 'unknown-pin':1,
                  'photo-2':1, 'tree-2':1, 'csv-export':1, 'pro-view':1, 'pro-limit':1, 'buy-click':1, 'bought-return':1, 'pro-unlocked':1, 'pro-gift':1, 'share-copy':1};
 var ALL_EVENTS = ['paste-list','start-tap','map-out-empty','map-out-inapp','restore-wipe','buy-1','tool-start','photo-added','pin-added','pin-5','map-out','export-png','print-sheet','return-use','prune-view','unknown-pin','photo-2','tree-2','csv-export',
-                  'pro-view','pro-limit','buy-click','bought-return','pro-unlocked','pro-gift','share-copy','pro-notfound','code-miss','backup','restore','example-cleared',
+                  'pro-view','pro-limit','buy-click','bought-return','pro-unlocked','pro-gift','share-copy','pro-notfound','pro-lapsed','code-miss','backup','restore','example-cleared',
                   'photo-fail','pin-moved','photo-swap','find-used','names-on','inapp','store-fail','use-day',
                   'u-start','u-result','u-export','u-wall','u-return','u-size-1','u-size-2','u-size-3-5','u-size-6-10','u-size-11-20','u-size-21-50','u-size-51+'];
 var ONCE = {}, QUEUE = [], SENDING = false, GC_READY = 0, WAITS = 0, HUSH = false;
@@ -644,6 +644,19 @@ function example(){
 var S = null, PRO = lsGet(PROKEY, null), SAVE_OK = true, ZOOM = 1, PRUNE = false, NAMES = !!lsGet('gms.names', false), SEL = null, PLACING = null, FIND = '';
 if(PRO && (typeof PRO !== 'object' || (PRO.email && typeof PRO.email !== 'string') || (PRO.gift && typeof PRO.gift !== 'string'))) PRO = null;
 function isPro(){ return !!(PRO && (PRO.email || PRO.gift)); }
+/* 12-17 (user 12-16): Pro is now monthly (first month free, then $3 a month), so an email unlock is re-checked once a week;
+   a cancelled or lapsed plan stops being Pro. A failed check (offline, server down) keeps Pro. Old one-time buyers still
+   verify as valid. Gift codes are not re-checked. Same as Observing Log 12-15. */
+function recheckPro(){
+  if(!PRO || typeof PRO.email !== 'string' || !PRO.email || Date.now() - (+PRO.checked || 0) < 7 * 864e5) return;
+  var em = PRO.email;
+  try{ fetch(VERIFY_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({app:APP_KEY, email:em})})
+    .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(!j || !j.ok || !PRO || PRO.email !== em) return;
+      if(j.valid){ PRO.checked = Date.now(); lsSet(PROKEY, PRO); }
+      else { PRO = null; try{ localStorage.removeItem(PROKEY); }catch(e){} track('pro-lapsed'); renderAll(); }
+    }).catch(function(){}); }catch(e){}
+}
 S = GM.clean(lsGet(KEY, null));
 if(S && !S.trees.length) S = null;
 if(!S) S = example();
@@ -784,10 +797,10 @@ function renderPro(){
   $('btnBuy').href = href;
   $('proBuy').classList.toggle('hide', isPro());
   if(isPro()) $('proState').innerHTML = '<p class="ok">Pro is on in this browser' + (PRO.email ? ' (' + esc(PRO.email) + ')' : '') + '. Add every tree and every photo you need.</p>';
-  else $('proState').innerHTML = /[?&]bought=1/.test(location.search) ? '<p class="ok">Thanks for buying! Enter the email you paid with to unlock.</p>' : '';
+  else $('proState').innerHTML = /[?&]bought=1/.test(location.search) ? '<p class="ok">Thanks for signing up! Enter the email you used at checkout to unlock.</p>' : '';
 }
 var AUTO_SCROLL = 0;
-function proGate(why){ track('pro-limit'); uOnce('u-wall'); say(why + ' is part of Pro (' + PRICE + ' once).'); AUTO_SCROLL = Date.now(); $('proSec').scrollIntoView({behavior:'smooth'}); }
+function proGate(why){ track('pro-limit'); uOnce('u-wall'); say(why + ' is part of Pro (first month free, then ' + PRICE + ' a month).'); AUTO_SCROLL = Date.now(); $('proSec').scrollIntoView({behavior:'smooth'}); }
 
 /* ---------- photos in ---------- */
 var BUSY = false;
@@ -1144,7 +1157,7 @@ function unlock(){
     .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
     .then(function(j){
       unlocking = false;
-      if(j && j.ok && j.valid){ PRO = {email:v.toLowerCase()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
+      if(j && j.ok && j.valid){ PRO = {email:v.toLowerCase(), checked:Date.now()}; lsSet(PROKEY, PRO); track('pro-unlocked'); msg.textContent = ''; renderAll(); say('Pro unlocked. Thank you!'); }
       else if(j && j.ok){ track('pro-notfound'); msg.innerHTML = '<span class="err">No purchase found for that email. Use the email you typed at checkout. Just paid? Wait a minute and try again.</span>'; }
       else throw new Error('bad reply');
     }).catch(function(){ unlocking = false; msg.innerHTML = '<span class="err">Couldn\'t reach the checker right now. Check your connection, or wait a few minutes and try again.</span>'; });
@@ -1162,6 +1175,7 @@ if(!lsSet('gms.probe', 1)){ SAVE_OK = false; $('noSave').classList.remove('hide'
 var INAPP = /FBAN|FBAV|Instagram|Line\/|; wv\)/.test(navigator.userAgent || '');
 if(INAPP){ track('inapp'); $('noSave').querySelector('span').textContent = 'You opened this inside an app (Facebook, Instagram…). Its browser may not keep your photos: open the page in Safari or Chrome (menu ⋯ → Open in browser) before you start.'; $('noSave').classList.remove('hide'); }
 renderAll();
+recheckPro();
 try{ var seenPro = false; new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro() && Date.now() - AUTO_SCROLL > 1500 && document.visibilityState === 'visible'){ seenPro = true; trackEver('pro-view'); } }); }, {threshold: 0.5}).observe($('proSec')); }catch(e){}
 if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.onload = function(){ if(!GC_READY) GC_READY = Date.now(); }; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count'); if(SELFTEST) gs.setAttribute('data-goatcounter-settings', '{"no_onload": true}'); document.head.appendChild(gs); }   // self-test: no pageview, so /graft-map visits stay real
 (function(){
