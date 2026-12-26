@@ -12,6 +12,7 @@
 <meta property="og:image" content="https://samsbench.com/graft-map/og.png">
 <meta property="og:url" content="https://samsbench.com/graft-map/">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f2eee3'/%3E%3Cpath d='M16 30V14M16 19l-8-8M16 16l7-9' stroke='%235b3f27' stroke-width='3.4' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='8' cy='10' r='4.2' fill='%232d6a2c' stroke='%23fbfaf6' stroke-width='1.5'/%3E%3Ccircle cx='23.5' cy='7' r='4.2' fill='%237c2a6a' stroke='%23fbfaf6' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='18' r='3.6' fill='%231d5d8c' stroke='%23fbfaf6' stroke-width='1.5'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -107,7 +108,7 @@ footer{border-top:1.5px solid var(--line2);padding:18px 0 40px;font-size:14px}
 footer h3{font-size:16px;margin:16px 0 4px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fbfaf6;padding:10px 16px;border-radius:10px;display:none;z-index:60;max-width:92vw;font-weight:600}
 #toast button{margin-left:10px;background:#fbfaf6;color:var(--ink);border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer}
-dialog{border:1.5px solid var(--ink);border-radius:var(--r);padding:18px;max-width:520px;width:calc(100% - 24px);background:var(--card);color:var(--ink);max-height:92vh}
+dialog{border:1.5px solid var(--ink);border-radius:var(--r);padding:18px;max-width:520px;width:calc(100% - 24px);background:var(--card);color:var(--ink);max-height:92vh;overflow-y:auto}
 dialog::backdrop{background:rgba(42,33,24,.5)}
 dialog .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 dialog .fields .w{grid-column:1/-1}
@@ -126,6 +127,22 @@ dialog .fields .w{grid-column:1/-1}
   body.sheeting > *:not(#sheet){display:none!important}
   body.sheeting{background:#fff}
   body.sheeting #sheet{display:block!important;color:#000;font:11px/1.35 var(--body)}
+  body:not(.sheeting) header.top nav,
+  body:not(.sheeting) .bar,
+  body:not(.sheeting) .tools,
+  body:not(.sheeting) .out,
+  body:not(.sheeting) #delRow,
+  body:not(.sheeting) #photoNote,
+  body:not(.sheeting) #find,
+  body:not(.sheeting) #btnPaste,
+  body:not(.sheeting) #btnRename,
+  body:not(.sheeting) #proSec,
+  body:not(.sheeting) .share,
+  body:not(.sheeting) #toast,
+  body:not(.sheeting) footer{display:none!important}
+  body:not(.sheeting){background:#fff}
+  body:not(.sheeting) .work{grid-template-columns:1fr}
+  body:not(.sheeting) .list, body:not(.sheeting) .stage{max-height:none;overflow:visible}
   #sheet img{display:block;max-width:100%;max-height:9.2in;width:auto;height:auto;margin:0 auto}
   @page{margin:0.4in}
   #sheet h1{font-size:20px;margin:0 0 6px}
@@ -200,10 +217,10 @@ dialog .fields .w{grid-column:1/-1}
   </ul>
   <div id="proState"></div>
   <div id="proBuy">
-    <div class="row"><a class="btn" id="btnBuy" href="#" rel="noopener">Try Pro free for a month</a><span>Then <span class="pp">$3</span> a month. Cancel any time.</span></div>
+    <div class="row"><a class="btn" id="btnBuy" href="#" target="_blank" rel="noopener noreferrer">Try Pro free for a month</a><span>Then <span class="pp">$3</span> a month. Cancel any time · 30-day refunds.</span></div>
     <p style="margin:8px 0 12px;font-size:14px">Secure checkout by Whop, a payment company. Card, Apple Pay or PayPal.</p>
     <label for="proKey"><b>Got a code from a club, nursery or newsletter? Type it here. Already signed up or bought? Enter the email you used at checkout.</b></label>
-    <div class="row" style="margin-top:6px"><input type="email" id="proKey" placeholder="you@example.com or gift code" style="flex:1 1 220px"><button class="btn ghost" id="btnUnlock" type="button">Unlock Pro</button></div>
+    <div class="row" style="margin-top:6px"><input type="text" id="proKey" placeholder="you@example.com or gift code" autocomplete="email" autocapitalize="off" spellcheck="false" style="flex:1 1 220px"><button class="btn ghost" id="btnUnlock" type="button">Unlock Pro</button></div>
     <div id="proMsg" style="margin-top:6px"></div>
   </div>
 </section>
@@ -220,7 +237,7 @@ dialog .fields .w{grid-column:1/-1}
   </div>
   <h3>Why a photo map</h3>
   <p style="margin:4px 0 0">"One of the most important parts for me is the location, as tags have a way of coming off or becoming unreadable." (BobVance, <a href="https://growingfruit.org/t/peach-graft-logging-spring-2018/15966?page=2" rel="noopener">GrowingFruit.org</a>). Nurseries that sell multi-graft trees say the same: keep a permanent map of which variety is where, and check it before you prune (<a href="https://www.groworganic.com/blogs/articles/how-to-plant-care-for-multi-graft-fruit-trees" rel="noopener">Grow Organic</a>).</p>
-  <p style="margin:12px 0 0">Graft Map is a small tool from <a href="https://samsbench.com/">samsbench.com</a>.</p>
+  <p style="margin:12px 0 0"><a href="https://samsbench.com/">All tools at samsbench.com</a>.</p>
   <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p>
 </footer>
 </div>
@@ -372,7 +389,7 @@ var GM = (function(){
       return best;
     });
   }
-  function csvCell(v){ v = v == null ? '' : String(v); if(/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function csvCell(v){ v = v == null ? '' : String(v); if(/^[=+\-@\t\r]/.test(v)) v = "'" + v; return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   /* one row per graft on every tree: what a keeper pastes into the spreadsheet they already keep */
   function csv(trees){
     var only = onlyCopies(trees), rows = [['tree', 'number', 'variety', 'year grafted', 'status', 'only copy', 'scion from', 'tag', 'note']];
@@ -722,7 +739,7 @@ function renderAll(){
 }
 function showHint(txt){ var h = $('hint'); if(!txt){ h.classList.add('hide'); return; } h.textContent = txt; h.classList.remove('hide'); }
 function pinClass(g, only){ return 'pin ' + g.status + (GM.unknown(g.variety) && g.status !== 'failed' ? ' unk' : '') + (only[g.id] ? ' only' : '') + (SEL === g.id ? ' sel' : '') + (hit(g) ? ' hit' : ''); }
-function hit(g){ var q = FIND.trim(); if(!q) return false; if(q === '?') return GM.unknown(g.variety); var f = GM.norm(q); return !!f && (GM.norm(g.variety).indexOf(f) >= 0 || String(g.n) === q || (g.tag && GM.norm(g.tag) === f)); }
+function hit(g){ var q = FIND.trim(); if(!q) return false; if(q === '?') return GM.unknown(g.variety); var f = GM.norm(q); return !!f && (GM.norm(g.variety).indexOf(f) >= 0 || String(g.n) === q || (g.tag && GM.norm(g.tag).indexOf(f) >= 0) || (g.source && GM.norm(g.source).indexOf(f) >= 0) || (g.note && GM.norm(g.note).indexOf(f) >= 0)); }
 function renderPins(){
   var t = tree(), p = photo(t), cv = $('canvas');
   [].slice.call(cv.querySelectorAll('.pin,.lbl')).forEach(function(e){ e.remove(); });
@@ -773,7 +790,10 @@ function renderList(){
   if(PRUNE) $('pruneNote').innerHTML = (nOnly ? '<b>' + nOnly + ' of these ' + (nOnly > 1 ? 'are' : 'is') + ' the only graft of ' + (nOnly > 1 ? 'their variety' : 'its variety') + ' that has taken' + (others ? ', across all your trees' : '') + ' (yellow ring).</b> Cut that branch and the variety is gone' + (others || isPro() ? '' : ' (from this tree; if you have it on another tree, Pro checks every tree)') + '.' : 'Every named variety on this tree has more than one graft that has taken' + (others ? ', across your trees' : '') + '.') +
     (nUnk ? ' <b>' + nUnk + (nUnk > 1 ? ' grafts have' : ' graft has') + ' no name (brown ring): check before cutting.</b>' : '');
   if(!t.grafts.length){ L.innerHTML = t.ex ? '' : '<p class="note">No pins yet. Tap the photo where a graft is: the union, or the base of the grafted branch.</p>'; return; }
-  L.innerHTML = t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).map(function(g){
+  var q = FIND.trim(), shown = t.grafts.slice().sort(function(a, b){ return a.n - b.n; });
+  if(q){ shown = shown.filter(hit); $('listCount').textContent = shown.length + ' of ' + t.grafts.length + ' matching'; }
+  if(!shown.length){ L.innerHTML = '<p class="note">No grafts match "' + esc(q) + '". <button class="btn small ghost" type="button" id="btnClearFind">Clear search</button></p>'; return; }
+  L.innerHTML = shown.map(function(g){
     var unk = GM.unknown(g.variety) && g.status !== 'failed', placed = p && p.pins[g.id];
     var meta = [g.year ? 'grafted ' + g.year : '', STAT_WORD[g.status], g.source ? 'from ' + esc(g.source) : '', g.tag ? 'tag ' + esc(g.tag) : ''].filter(Boolean).join(' · ');
     return '<div class="g' + (SEL === g.id ? ' sel' : '') + '" data-g="' + esc(g.id) + '" role="button" tabindex="0">' +
@@ -796,7 +816,7 @@ function renderPro(){
     if(a) href = CHECKOUT_PLAN + '?a=' + encodeURIComponent(a); }catch(e){}
   $('btnBuy').href = href;
   $('proBuy').classList.toggle('hide', isPro());
-  if(isPro()) $('proState').innerHTML = '<p class="ok">Pro is on in this browser' + (PRO.email ? ' (' + esc(PRO.email) + ')' : '') + '. Add every tree and every photo you need.</p>';
+  if(isPro()) $('proState').innerHTML = '<p class="ok">Pro is on in this browser' + (PRO.email ? ' (' + esc(PRO.email) + ')' : '') + '. Add every tree and every photo you need. On a new phone or browser, enter the same email or code here.</p>';
   else $('proState').innerHTML = /[?&]bought=1/.test(location.search) ? '<p class="ok">Thanks for signing up! Enter the email you used at checkout to unlock.</p>' : '';
 }
 var AUTO_SCROLL = 0;
@@ -899,6 +919,7 @@ function openEd(id, xy){
     if(only[g.id]) info = (g.status === 'waiting' ? '<b>The only graft of ' + esc(g.variety) + ', and it hasn\'t taken yet.</b>' : '<b>The only graft of ' + esc(g.variety) + ' that has taken' + (only[g.id].waiting ? ' (' + only[g.id].waiting + ' more still waiting)' : '') + '.</b>') + ' Prune around it.';
     else if(also.length) info = 'Also on: ' + also.map(esc).join(', ') + '.';
     var others = t.photos.filter(function(p){ return p.pins[g.id]; }).length; if(t.photos.length > 1) info += (info ? ' ' : '') + 'Pinned on ' + others + ' of ' + t.photos.length + ' photos.'; }
+  if(t.ex) info = (info ? info + ' ' : '') + 'Example tree (read-only): choose a photo of your own tree above to pin and edit your grafts.';
   $('edInfo').innerHTML = info;
   [].forEach.call(document.querySelectorAll('#edForm input'), function(i){ i.disabled = !!t.ex; });
   $('btnSave').classList.toggle('hide', !!t.ex); $('btnDel').classList.toggle('hide', !g || !!t.ex);
@@ -1050,15 +1071,15 @@ $('btnDelTree').addEventListener('click', function(){
   var t = tree(); if(!t || t.ex) return;
   if(!confirm('Delete ' + (t.name || 'this tree') + ', its ' + t.grafts.length + ' grafts and ' + t.photos.length + ' photo(s)? This can\'t be undone. Save a backup file first if unsure.')) return;
   t.photos.forEach(function(p){ imgDel(p.id); }); S.trees = S.trees.filter(function(x){ return x !== t; });
-  if(!S.trees.length) S = example(); else S.cur = S.trees[0].id;
-  changed(); save(); SEL = null; renderAll();
+  if(!S.trees.length) S = example(); else { S.cur = S.trees[0].id; changed(); }
+  save(); SEL = null; renderAll();
 });
 function zoomTo(z){ var st = $('stage'), fx = (st.scrollLeft + st.clientWidth / 2) / (st.scrollWidth || 1), fy = (st.scrollTop + st.clientHeight / 2) / (st.scrollHeight || 1); ZOOM = Math.max(1, Math.min(4, z)); $('canvas').style.width = (ZOOM * 100) + '%'; layoutNames(); st.scrollLeft = fx * st.scrollWidth - st.clientWidth / 2; st.scrollTop = fy * st.scrollHeight - st.clientHeight / 2; }
 $('zIn').addEventListener('click', function(){ zoomTo(ZOOM * 1.6); });
 $('zOut').addEventListener('click', function(){ zoomTo(ZOOM / 1.6); });
 $('btnPrune').addEventListener('click', function(){ PRUNE = !PRUNE; if(PRUNE && !tree().ex) trackEver('prune-view'); renderAll(); });
 $('optNames').addEventListener('change', function(){ NAMES = this.checked; lsSet('gms.names', NAMES); if(NAMES) trackOnce('names-on'); renderPins(); });
-$('find').addEventListener('input', function(){ FIND = this.value; if(FIND.trim()) trackOnce('find-used'); renderPins(); });
+$('find').addEventListener('input', function(){ FIND = this.value; if(FIND.trim()) trackOnce('find-used'); renderPins(); renderList(); });
 /* ---------- paste a list, then place each one: the keeper's spreadsheet becomes pins without retyping ---------- */
 var WALK = false;
 function unplaced(t, p){ return t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).filter(function(g){ return !p.pins[g.id] && g.status !== 'failed'; }); }
@@ -1090,6 +1111,7 @@ $('pasteForm').addEventListener('submit', function(e){
 });
 function pinCount(){ var n = 0; mine().forEach(function(x){ x.photos.forEach(function(p){ n += Object.keys(p.pins).length; }); }); if(n >= 5) trackEver('pin-5'); }
 $('list').addEventListener('click', function(e){
+  if(e.target.closest('#btnClearFind')){ FIND = ''; $('find').value = ''; renderPins(); renderList(); return; }
   var pl = e.target.closest('[data-place]'); if(pl){ PLACING = pl.getAttribute('data-place'); renderPins(); $('stage').scrollIntoView({behavior:'smooth', block:'center'}); return; }
   var r = e.target.closest('.g'); if(!r) return; var id = r.getAttribute('data-g');
   if(SEL === id) openEd(id); else select(id, true);
