@@ -394,7 +394,7 @@ var GM = (function(){
         {x: it.x + g, y: it.y - g - it.h}, {x: it.x + g, y: it.y + g}, {x: it.x - g - it.w, y: it.y - g - it.h}, {x: it.x - g - it.w, y: it.y + g}];
       var best = null, bestCost = Infinity;
       cands.forEach(function(c){
-        var b = {x: Math.min(Math.max(c.x, 2), W - it.w - 2), y: Math.min(Math.max(c.y, 2), H - it.h - 2), w: it.w, h: it.h}, cost = 0;
+        var b = {x: Math.max(2, Math.min(c.x, Math.max(2, W - it.w - 2))), y: Math.max(2, Math.min(c.y, Math.max(2, H - it.h - 2))), w: it.w, h: it.h}, cost = 0;
         if(b.x !== c.x || b.y !== c.y) cost += 1;   // nudged in from the edge: fine, slightly worse
         placed.forEach(function(p){ cost += over(b, p) * 10; });
         pins.forEach(function(p, j){ if(j !== i) cost += over(b, p) * 10; });
@@ -455,7 +455,6 @@ var CHECKOUT_PLAN = 'https://whop.com/checkout/plan_iusCXM8QO2rC0';
 var PRICE = '$3';
 /* gift codes are checked by app-bizz-api (FACTORY 4): only their fingerprints, and only on the server (gift_hashes.json) */
 function giftAsk(h){ return fetch(VERIFY_URL, {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({app:APP_KEY, gift:h})}).then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function(j){ if(!j || !j.ok) throw new Error('bad reply'); return !!j.valid; }); }
-var GIFT_LEGACY = [];   // build.py leaves this empty
 var KEY = 'gms.v1', PROKEY = 'gms.pro', FREE_TREES = 1, FREE_PHOTOS = 1;
 
 /* ---------- measurement (GoatCounter); ?via= follows the visitor down the funnel (Family Formals / Hibernation Log pattern) ---------- */
@@ -506,6 +505,7 @@ try{ if(new URLSearchParams(location.search).has('skipgc') || localStorage.getIt
 function track(name){
   try{
     if(!GC_CODE || HUSH) return;
+    if(QUEUE.length >= 200) QUEUE.shift();
     if(SELFTEST){ QUEUE.push(name.indexOf('via-') === 0 ? name : name + '.' + SRC); drain(); return; }
     QUEUE.push(name); if(SRC && FUNNEL_EV[name]) QUEUE.push(name + '.' + SRC);
     drain();
@@ -581,7 +581,6 @@ var pad = GM.pad;
 function todayISO(){ var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 var TODAY = todayISO();
 function refreshToday(){ var t = todayISO(); if(t === TODAY) return false; TODAY = t; return true; }
-function fmt(s){ if(!GM.valid(s)) return ''; return new Date(s + 'T00:00:00Z').toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'}); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function lsGet(k, d){ try{ var t = localStorage.getItem(k); return t ? JSON.parse(t) : d; }catch(e){ return d; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
@@ -589,8 +588,8 @@ var seq = 0; function uid(p){ return p + Date.now().toString(36) + (seq++).toStr
 var toastT = null;
 function say(t, undo, label, ms){
   var el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT);
-  if(undo){ var b = document.createElement('button'); b.type = 'button'; b.textContent = label || 'Undo'; b.onclick = function(){ el.style.display = 'none'; undo(); }; el.appendChild(b); }
-  toastT = setTimeout(function(){ el.style.display = 'none'; }, ms || (undo ? 7000 : 4200));
+  if(undo){ var b = document.createElement('button'); b.type = 'button'; b.textContent = label || 'Undo'; b.onclick = function(){ el.style.display = 'none'; el.textContent = ''; undo(); }; el.appendChild(b); }
+  toastT = setTimeout(function(){ el.style.display = 'none'; el.textContent = ''; }, ms || (undo ? 7000 : 4200));
 }
 var STAT_WORD = {waiting:'grafted, waiting', growing:'took, growing', fruiting:'has fruited', failed:'failed'};
 function vname(g){ return GM.unknown(g.variety) ? '?' : g.variety.trim(); }
@@ -620,7 +619,7 @@ function storeFail(){ if(STORE_WARNED) return; STORE_WARNED = true; trackOnce('s
 function imgURL(id){
   if(id === 'px') return Promise.resolve(EX_URL);   // the example tree's photo
   if(URLS[id]) return Promise.resolve(URLS[id]);
-  return imgGet(id).then(function(b){ if(!b) return null; URLS[id] = URL.createObjectURL(b); return URLS[id]; });
+  return imgGet(id).then(function(b){ if(!b) return null; if(URLS[id]) return URLS[id]; URLS[id] = URL.createObjectURL(b); return URLS[id]; });
 }
 /* a phone photo is 3–12 MB; keep it at 2000 px on the long side as JPEG (about 0.4–0.9 MB), turned the right way up */
 function loadImage(file){
@@ -636,7 +635,7 @@ function shrink(file){
     var s = GM.fit(o.im.naturalWidth, o.im.naturalHeight, 2000), c = document.createElement('canvas');
     c.width = s.w; c.height = s.h; c.getContext('2d').drawImage(o.im, 0, 0, s.w, s.h);
     URL.revokeObjectURL(o.u);
-    return new Promise(function(res, rej){ c.toBlob(function(b){ b ? res({blob: b, w: s.w, h: s.h}) : rej(new Error('blob')); }, 'image/jpeg', 0.85); });
+    return new Promise(function(res, rej){ c.toBlob(function(b){ c.width = 0; c.height = 0; b ? res({blob: b, w: s.w, h: s.h}) : rej(new Error('blob')); }, 'image/jpeg', 0.85); });
   });
 }
 
@@ -819,7 +818,6 @@ function renderList(){
       (p && !placed ? '<button class="btn small ghost g-place" type="button" data-place="' + esc(g.id) + '">Place</button>' : '') + '</div>';
   }).join('');
 }
-var lastSelEl = null;
 function select(id, scroll){
   SEL = id; renderPins(); renderList();
   if(scroll){ var pin = document.querySelector('.pin[data-g="' + id + '"]'); if(pin && pin.scrollIntoView) pin.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); }
@@ -947,7 +945,7 @@ function openEd(id, xy){
 var STAT_TOUCHED = false;
 $('fStat').addEventListener('change', function(){ STAT_TOUCHED = true; });
 $('fYear').addEventListener('input', function(){ if(STAT_TOUCHED) return; var y = GM.year(this.value.trim()), st = GM.defaultStatus(y); [].forEach.call(document.querySelectorAll('#fStat input'), function(r){ r.checked = r.value === st; }); });
-function closeEd(){ var d = $('ed'); if(d.close) try{ d.close(); }catch(e){} d.removeAttribute('open'); EDIT = null; }
+function closeEd(){ var d = $('ed'); if(d.close) try{ d.close(); }catch(e){} d.removeAttribute('open'); EDIT = null; $('varList').innerHTML = ''; $('edInfo').innerHTML = ''; }
 $('edForm').addEventListener('submit', function(e){
   e.preventDefault();
   var t = tree(), p = photo(t); if(!t || t.ex || !EDIT){ closeEd(); return; }
@@ -974,10 +972,10 @@ $('ed').addEventListener('cancel', function(){ EDIT = null; });
 $('btnDel').addEventListener('click', function(){
   var t = tree(); if(!t || t.ex || !EDIT || !EDIT.id) return;
   var g = graft(t, EDIT.id); if(!g) return;
-  var keepG = t.grafts.slice(), keepP = t.photos.map(function(p){ return p.pins[g.id]; });
+  var keepP = {}; t.photos.forEach(function(p){ if(p.pins[g.id]) keepP[p.id] = p.pins[g.id].slice(); });
   t.grafts = t.grafts.filter(function(x){ return x.id !== g.id; }); t.photos.forEach(function(p){ delete p.pins[g.id]; });
   changed(); save(); closeEd(); SEL = null; renderAll();
-  say('Deleted pin ' + g.n + '. If the graft died, "Failed" keeps it on the record instead.', function(){ var tt = tree(); if(tt !== t) return; t.grafts = keepG; t.photos.forEach(function(p, i){ if(keepP[i]) p.pins[g.id] = keepP[i]; }); save(); renderAll(); });
+  say('Deleted pin ' + g.n + '. If the graft died, "Failed" keeps it on the record instead.', function(){ var tt = tree(); if(tt !== t) return; if(!graft(t, g.id)) t.grafts.push(g); t.photos.forEach(function(p){ if(keepP[p.id]) p.pins[g.id] = keepP[p.id]; }); save(); renderAll(); });
 });
 
 /* ---------- the picture: photo with numbered pins (and names), the list under it ---------- */
@@ -1047,13 +1045,14 @@ function mapOut(kind){
 }
 $('btnPng').addEventListener('click', function(){
   drawMap().then(function(c){
-    c.toBlob(function(b){ if(!b){ say('Couldn\'t make the picture in this browser.'); return; } download(fileName('png'), b); mapOut('export-png'); say(IOS ? 'Picture ready. Save it to Photos or Files.' : 'Picture saved. Print it and keep it in a sleeve on the tree.'); }, 'image/png');
+    c.toBlob(function(b){ c.width = 0; c.height = 0; if(!b){ say('Couldn\'t make the picture in this browser.'); return; } download(fileName('png'), b); mapOut('export-png'); say(IOS ? 'Picture ready. Save it to Photos or Files.' : 'Picture saved. Print it and keep it in a sleeve on the tree.'); }, 'image/png');
   }).catch(function(er){ say(er && er.message === 'nophoto' ? 'Add a photo first.' : 'Couldn\'t make the picture in this browser.'); });
 });
 $('btnPrint').addEventListener('click', function(){
   var t = tree();
   drawMap().then(function(c){
     var u = c.toDataURL('image/jpeg', 0.92);
+    c.width = 0; c.height = 0;
     $('sheet').innerHTML = '<img alt="" src="' + u + '">' + (t.grafts.some(function(g){ return g.note || g.source || g.tag; }) ? '<table><thead><tr><th scope="col">#</th><th scope="col">Variety</th><th scope="col">Year</th><th scope="col">Scion from</th><th scope="col">Tag</th><th scope="col">Note</th></tr></thead><tbody>' + t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).map(function(g){ return '<tr><td>' + g.n + '</td><td>' + esc(GM.unknown(g.variety) ? '?' : g.variety) + '</td><td>' + (g.year || '') + '</td><td>' + esc(g.source) + '</td><td>' + esc(g.tag) + '</td><td>' + esc(g.note) + '</td></tr>'; }).join('') + '</tbody></table>' : '');
     var img = $('sheet').querySelector('img');
     (img.decode ? img.decode() : Promise.resolve()).catch(function(){}).then(function(){
@@ -1062,8 +1061,9 @@ $('btnPrint').addEventListener('click', function(){
     });
   }).catch(function(er){ say(er && er.message === 'nophoto' ? 'Add a photo first.' : 'Couldn\'t make the picture in this browser.'); });
 });
-window.addEventListener('afterprint', function(){ document.body.classList.remove('sheeting'); });
-document.addEventListener('pointerdown', function(){ if(document.body.classList.contains('sheeting')) document.body.classList.remove('sheeting'); }, true);   // phones whose print() doesn't block: the first touch back brings the page back
+function clearSheet(){ if(!document.body.classList.contains('sheeting')) return; document.body.classList.remove('sheeting'); $('sheet').innerHTML = ''; }
+window.addEventListener('afterprint', clearSheet);
+document.addEventListener('pointerdown', clearSheet, true);   // phones whose print() doesn't block: the first touch back brings the page back
 function download(name, blob){
   var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.textContent = name; a.style.display = 'none'; a.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
@@ -1076,7 +1076,7 @@ $('btnCsv').addEventListener('click', function(){
 
 /* ---------- other controls ---------- */
 $('treeSel').addEventListener('change', function(){ S.cur = this.value; SEL = null; PLACING = null; WALK = false; save(); renderAll(); });
-$('photoSel').addEventListener('change', function(){ var t = tree(); t.cur = this.value; SEL = null; PLACING = null; WALK = false; save(); renderAll(); });
+$('photoSel').addEventListener('change', function(){ var t = tree(); if(!t) return; t.cur = this.value; SEL = null; PLACING = null; WALK = false; save(); renderAll(); });
 $('btnRename').addEventListener('click', renameAsk);
 $('btnDelPhoto').addEventListener('click', function(){
   var t = tree(), p = photo(t); if(!t || t.ex || !p || t.photos.length < 2) return;
@@ -1093,7 +1093,7 @@ $('btnDelTree').addEventListener('click', function(){
 function zoomTo(z){ var st = $('stage'), fx = (st.scrollLeft + st.clientWidth / 2) / (st.scrollWidth || 1), fy = (st.scrollTop + st.clientHeight / 2) / (st.scrollHeight || 1); ZOOM = Math.max(1, Math.min(4, z)); $('canvas').style.width = (ZOOM * 100) + '%'; layoutNames(); st.scrollLeft = fx * st.scrollWidth - st.clientWidth / 2; st.scrollTop = fy * st.scrollHeight - st.clientHeight / 2; }
 $('zIn').addEventListener('click', function(){ zoomTo(ZOOM * 1.6); });
 $('zOut').addEventListener('click', function(){ zoomTo(ZOOM / 1.6); });
-$('btnPrune').addEventListener('click', function(){ PRUNE = !PRUNE; if(PRUNE && !tree().ex) trackEver('prune-view'); renderAll(); });
+$('btnPrune').addEventListener('click', function(){ var t = tree(); PRUNE = !PRUNE; if(PRUNE && t && !t.ex) trackEver('prune-view'); renderAll(); });
 $('optNames').addEventListener('change', function(){ NAMES = this.checked; lsSet('gms.names', NAMES); if(NAMES) trackOnce('names-on'); renderPins(); });
 $('find').addEventListener('input', function(){ FIND = this.value; if(FIND.trim()) trackOnce('find-used'); renderPins(); renderList(); });
 /* ---------- paste a list, then place each one: the keeper's spreadsheet becomes pins without retyping ---------- */
@@ -1142,7 +1142,7 @@ $('btnShare').addEventListener('click', function(){ copyText(shareLink(), 'Link 
 
 /* ---------- backup: the map and every photo in one file ---------- */
 function blobToData(b){ return new Promise(function(res){ var r = new FileReader(); r.onload = function(){ res(String(r.result)); }; r.onerror = function(){ res(null); }; r.readAsDataURL(b); }); }
-function dataToBlob(d){ var m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(d || ''); if(!m) return null; var s = atob(m[2]), a = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], {type: m[1]}); }
+function dataToBlob(d){ var m = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(d || ''); if(!m) return null; try{ var s = atob(m[2]), a = new Uint8Array(s.length); for(var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], {type: m[1]}); }catch(e){ return null; } }
 function backup(){
   if(S.example){ say('Nothing of yours to back up yet.'); return; }
   refreshToday(); var ids = []; mine().forEach(function(t){ t.photos.forEach(function(p){ ids.push(p.id); }); });
@@ -1167,10 +1167,12 @@ $('fileIn').addEventListener('change', function(){
     if(!isPro() && (st.trees.length > FREE_TREES || st.trees.some(function(t){ return t.photos.length > FREE_PHOTOS; }))){ proGate('A backup with more than one tree or photo'); say('A backup with more than one tree or photo needs Pro. Bought it already? Enter your email under Pro, then load the backup again.', null, null, 9000); return; }
     var n = 0; mine().forEach(function(t){ n += t.grafts.length; });
     if(n && !confirm('Replace the map here (' + mine().length + ' tree(s), ' + n + ' pins) with the backup (' + st.trees.length + ' tree(s))?')) return;
-    var imgs = (j && j.images) || {}, puts = [];
-    st.trees.forEach(function(t){ t.photos.forEach(function(p){ var b = dataToBlob(imgs[p.id]); if(b) puts.push(imgPut(p.id, b)); }); });
-    Promise.all(puts).then(function(){ S = st; S.dirty = false; S.lastBackup = TODAY; U_TOUCH = true; save(); track('restore'); if(wiped) trackEver('restore-wipe'); SEL = null; renderAll(); say('Backup loaded.'); });
+    var imgs = (j && j.images) || {}, puts = [], keepIds = {}, oldIds = [];
+    S.trees.forEach(function(t){ t.photos.forEach(function(p){ if(p.id !== 'px') oldIds.push(p.id); }); });
+    st.trees.forEach(function(t){ t.photos.forEach(function(p){ keepIds[p.id] = 1; var b = dataToBlob(imgs[p.id]); if(b) puts.push(imgPut(p.id, b)); }); });
+    Promise.all(puts).then(function(){ oldIds.forEach(function(id){ if(!keepIds[id]) imgDel(id); }); S = st; S.dirty = false; S.lastBackup = TODAY; U_TOUCH = true; save(); track('restore'); if(wiped) trackEver('restore-wipe'); SEL = null; renderAll(); say('Backup loaded.'); });
   };
+  rd.onerror = function(){ say('Couldn\'t read that backup file.'); };
   rd.readAsText(f);
 });
 
@@ -1215,7 +1217,7 @@ var INAPP = /FBAN|FBAV|Instagram|Line\/|; wv\)/.test(navigator.userAgent || '');
 if(INAPP){ track('inapp'); $('noSave').querySelector('span').textContent = 'You opened this inside an app (Facebook, Instagram…). Its browser may not keep your photos: open the page in Safari or Chrome (menu ⋯ → Open in browser) before you start.'; $('noSave').classList.remove('hide'); }
 renderAll();
 recheckPro();
-try{ var seenPro = false; new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro() && Date.now() - AUTO_SCROLL > 1500 && document.visibilityState === 'visible'){ seenPro = true; trackEver('pro-view'); } }); }, {threshold: 0.5}).observe($('proSec')); }catch(e){}
+if(!isPro()) try{ var seenPro = false, proObs = new IntersectionObserver(function(es){ es.forEach(function(x){ if(x.isIntersecting && !seenPro && !isPro() && Date.now() - AUTO_SCROLL > 1500 && document.visibilityState === 'visible'){ seenPro = true; trackEver('pro-view'); proObs.disconnect(); } }); }, {threshold: 0.5}); proObs.observe($('proSec')); }catch(e){}
 if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.onload = function(){ if(!GC_READY) GC_READY = Date.now(); }; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://' + GC_CODE + '.goatcounter.com/count'); if(SELFTEST) gs.setAttribute('data-goatcounter-settings', '{"no_onload": true}'); document.head.appendChild(gs); }   // self-test: no pageview, so /graft-map visits stay real
 (function(){
   var q = new URLSearchParams(location.search);
@@ -1247,7 +1249,7 @@ if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.onlo
   }catch(e){}
   function swap(e){ try{
     var a = e.button !== 2 && e.target.closest('a'), x = src(), r, was;
-    if(!a || a.href !== HOME || !x || !table || aff() || !(r = table[x][tier]) || Number(String(r.price).replace('$', '')) !== Number(tier)) return;
+    if(!a || a.href !== HOME || !x || !table || aff() || !(table[x] && (r = table[x][tier])) || Number(String(r.price).replace('$', '')) !== Number(tier)) return;
     if(typeof r.url !== 'string' || !/^https:\/\/whop\.com\/checkout\/ch_[A-Za-z0-9]+\/?$/.test(r.url)) return;
     was = a.getAttribute('href'); a.href = r.url;
     setTimeout(function(){ if(a.href === r.url) a.setAttribute('href', was); }, 0);
