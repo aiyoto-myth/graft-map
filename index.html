@@ -50,7 +50,7 @@ h2.list-h,h3{font:700 19px/1.2 var(--disp);margin:0}
 .btn.ghost{background:transparent;color:var(--ink)}
 .btn.small{padding:6px 12px;min-height:40px;font-size:14px}
 .btn[aria-pressed=true]{background:var(--only);color:var(--ink);border-color:var(--ink)}
-.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.pin:focus-visible,.g:focus-visible{outline:3px solid var(--wait);outline-offset:2px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.pin:focus-visible,.g-main:focus-visible{outline:3px solid var(--wait);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 input[type=text],input[type=number],input[type=email],input[type=search],select,textarea{border:1.5px solid var(--input-line);border-radius:9px;background:#fff;padding:8px 10px;min-height:44px;width:100%}
 label.f{display:block;font-weight:650;font-size:14px;margin:0 0 4px}
@@ -82,9 +82,11 @@ label.f{display:block;font-weight:650;font-size:14px;margin:0 0 4px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line2)}
 .list{max-height:70vh;overflow:auto;margin:8px -4px 0;padding:0 4px}
-.g{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 6px;min-height:48px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
+.g{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line);border-radius:6px}
 .g:hover{background:#f3efe6}
 .g.sel{background:#fbf0c9}
+.g-main{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 6px;min-height:48px;border:0;background:transparent;text-align:left;cursor:pointer;border-radius:6px}
+.g-place{flex:none;margin-right:6px}
 .g .num{min-width:30px;height:26px;border-radius:13px;color:#fff;font:700 13px/26px var(--body);text-align:center;background:var(--grow)}
 .g .num.waiting{background:var(--wait)}.g .num.fruiting{background:var(--fruit)}.g .num.failed{background:#fff;color:var(--fail);border:2px solid var(--fail);line-height:22px}.g .num.unk{background:var(--unkbg);color:var(--unk);border:2px solid var(--unk);line-height:22px}
 .g .v{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -809,11 +811,12 @@ function renderList(){
   L.innerHTML = shown.map(function(g){
     var unk = GM.unknown(g.variety) && g.status !== 'failed', placed = p && p.pins[g.id];
     var meta = [g.year ? 'grafted ' + g.year : '', STAT_WORD[g.status], g.source ? 'from ' + esc(g.source) : '', g.tag ? 'tag ' + esc(g.tag) : ''].filter(Boolean).join(' · ');
-    return '<div class="g' + (SEL === g.id ? ' sel' : '') + '" data-g="' + esc(g.id) + '" role="button" tabindex="0">' +
+    return '<div class="g' + (SEL === g.id ? ' sel' : '') + '">' +
+      '<button type="button" class="g-main" data-g="' + esc(g.id) + '">' +
       '<span class="num ' + g.status + (unk ? ' unk' : '') + '">' + g.n + '</span>' +
       '<span style="min-width:0"><span class="v">' + (unk ? 'Variety unknown' : esc(g.variety)) + '</span><br><span class="s">' + meta + (g.note ? ' · ' + esc(g.note) : '') + '</span></span>' +
-      '<span>' + (only[g.id] ? '<span class="flag" title="No other graft of this variety has taken">only one' + (only[g.id].waiting ? ' (+' + only[g.id].waiting + ' waiting)' : '') + '</span>' : unk ? '<span class="flag q">tag lost?</span>' : '') +
-      (p && !placed ? ' <button class="btn small ghost" type="button" data-place="' + esc(g.id) + '">Place</button>' : '') + '</span></div>';
+      '<span>' + (only[g.id] ? '<span class="flag" title="No other graft of this variety has taken">only one' + (only[g.id].waiting ? ' (+' + only[g.id].waiting + ' waiting)' : '') + '</span>' : unk ? '<span class="flag q">tag lost?</span>' : '') + '</span></button>' +
+      (p && !placed ? '<button class="btn small ghost g-place" type="button" data-place="' + esc(g.id) + '">Place</button>' : '') + '</div>';
   }).join('');
 }
 var lastSelEl = null;
@@ -1062,7 +1065,7 @@ $('btnPrint').addEventListener('click', function(){
 window.addEventListener('afterprint', function(){ document.body.classList.remove('sheeting'); });
 document.addEventListener('pointerdown', function(){ if(document.body.classList.contains('sheeting')) document.body.classList.remove('sheeting'); }, true);   // phones whose print() doesn't block: the first touch back brings the page back
 function download(name, blob){
-  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.textContent = name; a.style.display = 'none'; a.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 $('btnCsv').addEventListener('click', function(){
@@ -1126,10 +1129,10 @@ function pinCount(){ var n = 0; mine().forEach(function(x){ x.photos.forEach(fun
 $('list').addEventListener('click', function(e){
   if(e.target.closest('#btnClearFind')){ FIND = ''; $('find').value = ''; renderPins(); renderList(); return; }
   var pl = e.target.closest('[data-place]'); if(pl){ PLACING = pl.getAttribute('data-place'); renderPins(); $('stage').scrollIntoView({behavior:'smooth', block:'center'}); return; }
-  var r = e.target.closest('.g'); if(!r) return; var id = r.getAttribute('data-g');
+  var r = e.target.closest('.g-main'); if(!r) return; var id = r.getAttribute('data-g');
   if(SEL === id) openEd(id); else select(id, true);
 });
-$('list').addEventListener('keydown', function(e){ var r = e.target.closest('.g'); if(r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openEd(r.getAttribute('data-g')); } });
+$('list').addEventListener('keydown', function(e){ var r = e.target.closest('.g-main'); if(r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openEd(r.getAttribute('data-g')); } });
 document.addEventListener('keydown', function(e){ if((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('label.btn[for]')){ e.preventDefault(); e.target.click(); } });
 function copyText(text, okMsg){
   function fallback(){ var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); say(okMsg); }catch(e){ say('Copy failed. The link is ' + text); } document.body.removeChild(ta); }
