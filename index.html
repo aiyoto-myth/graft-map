@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --paper:#f2eee3; --card:#fbfaf6; --ink:#2a2118; --line:#d6cfbf; --line2:#b4aa96; --bark:#5b3f27;
+  --paper:#f2eee3; --card:#fbfaf6; --ink:#2a2118; --line:#d6cfbf; --line2:#b4aa96; --input-line:#8c816d; --bark:#5b3f27;
   --tag:#dfe3e6; --tagline:#8d969d;
   --wait:#1d5d8c; --grow:#2d6a2c; --fruit:#7c2a6a; --fail:#a8231b; --unk:#8a5600; --unkbg:#fbefcf; --only:#f3c53a;
   --r:12px;
@@ -28,12 +28,15 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--body)}
 a{color:var(--wait)}
+:focus-visible{outline:3px solid var(--wait);outline-offset:2px}
+.skip-link{position:absolute;left:-9999px;top:8px;z-index:100;background:var(--ink);color:#fbfaf6;border:2px solid var(--only);border-radius:8px;padding:10px 16px;font-weight:700;text-decoration:none}
+.skip-link:focus{left:12px}
 button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
 .hide{display:none!important}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 4px}
-.brand{font:700 22px/1 var(--disp);display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none}
-header.top nav a{font-weight:650;text-decoration:none;color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:5px 12px;font-size:14px}
+.brand{font:700 22px/1 var(--disp);display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-height:44px}
+header.top nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;font-weight:650;text-decoration:none;color:var(--ink);border:1.5px solid var(--ink);border-radius:999px;padding:6px 16px;font-size:15px}
 .hero{padding:16px 0 8px;display:grid;grid-template-columns:1.5fr 1fr;gap:28px;align-items:end}
 h1{font:700 clamp(30px,5.4vw,56px)/1.0 var(--disp);letter-spacing:-.01em;margin:0}
 .hero p{margin:12px 0 0;font-size:17px;max-width:38em}
@@ -42,14 +45,14 @@ h1{font:700 clamp(30px,5.4vw,56px)/1.0 var(--disp);letter-spacing:-.01em;margin:
 .tagcard:after{content:'';position:absolute;left:-26px;top:50%;width:46px;border-top:2px solid var(--bark);transform:rotate(-8deg)}
 .tagcard b{font:700 20px/1.15 var(--disp);display:block;margin-bottom:4px}
 h2{font:700 25px/1.15 var(--disp);margin:0}
-h3{font:700 19px/1.2 var(--disp);margin:0}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--ink);background:var(--ink);color:#fbfaf6;border-radius:10px;padding:9px 15px;font-weight:650;cursor:pointer;text-decoration:none;min-height:42px;line-height:1.2}
+h2.list-h,h3{font:700 19px/1.2 var(--disp);margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--ink);background:var(--ink);color:#fbfaf6;border-radius:10px;padding:9px 15px;font-weight:650;cursor:pointer;text-decoration:none;min-height:44px;line-height:1.2}
 .btn.ghost{background:transparent;color:var(--ink)}
-.btn.small{padding:5px 11px;min-height:34px;font-size:14px}
+.btn.small{padding:6px 12px;min-height:40px;font-size:14px}
 .btn[aria-pressed=true]{background:var(--only);color:var(--ink);border-color:var(--ink)}
-.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.pin:focus-visible{outline:3px solid var(--wait);outline-offset:2px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,.pin:focus-visible,.g:focus-visible{outline:3px solid var(--wait);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-input[type=text],input[type=number],input[type=email],input[type=search],select,textarea{border:1.5px solid var(--line2);border-radius:9px;background:#fff;padding:8px 10px;min-height:42px;width:100%}
+input[type=text],input[type=number],input[type=email],input[type=search],select,textarea{border:1.5px solid var(--input-line);border-radius:9px;background:#fff;padding:8px 10px;min-height:44px;width:100%}
 label.f{display:block;font-weight:650;font-size:14px;margin:0 0 4px}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border:1.5px solid var(--bark);background:#efe2cc;border-radius:var(--r);padding:12px 14px;margin:14px 0 4px}
 .bar.warn{background:#fbe4e1;border-color:var(--fail)}
@@ -69,17 +72,17 @@ label.f{display:block;font-weight:650;font-size:14px;margin:0 0 4px}
 .pin.sel{outline:3px solid var(--only);outline-offset:2px;z-index:4}
 .pin.drag{cursor:grabbing;z-index:5;transform:translate(-50%,-50%) scale(1.25)}
 .lbl{position:absolute;left:0;top:0;background:rgba(251,250,246,.94);color:var(--ink);border-radius:6px;padding:1px 6px;font:650 12px/18px var(--body);white-space:nowrap;cursor:pointer;z-index:1}
-.canvas.prune .lbl{opacity:.45}.canvas.prune .lbl.only{opacity:1}.canvas.find .lbl{opacity:.3}.canvas.find .lbl.hit{opacity:1}
-.canvas.prune .pin{opacity:.45}
+.canvas.prune .lbl{opacity:.52}.canvas.prune .lbl.only{opacity:1}.canvas.find .lbl{opacity:.42}.canvas.find .lbl.hit{opacity:1}
+.canvas.prune .pin{opacity:.52}
 .canvas.prune .pin.unk,.canvas.prune .lbl.unk{opacity:1}
 .canvas.prune .pin.unk:not(.failed){box-shadow:0 0 0 5px var(--unk),0 1px 6px rgba(0,0,0,.6);z-index:3}
 .canvas.prune .pin.only{opacity:1;box-shadow:0 0 0 5px var(--only),0 1px 6px rgba(0,0,0,.6);z-index:3}
-.canvas.find .pin{opacity:.3}.canvas.find .pin.hit{opacity:1;z-index:3}
+.canvas.find .pin{opacity:.42}.canvas.find .pin.hit{opacity:1;z-index:3}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:8px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line2)}
 .list{max-height:70vh;overflow:auto;margin:8px -4px 0;padding:0 4px}
-.g{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.g{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:9px 6px;min-height:48px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
 .g:hover{background:#f3efe6}
 .g.sel{background:#fbf0c9}
 .g .num{min-width:30px;height:26px;border-radius:13px;color:#fff;font:700 13px/26px var(--body);text-align:center;background:var(--grow)}
@@ -92,20 +95,23 @@ label.f{display:block;font-weight:650;font-size:14px;margin:0 0 4px}
 .out{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .empty{color:#fbfaf6;padding:60px 20px;text-align:center}
 .empty p{margin:0 0 14px}
-.opt{display:flex;gap:6px;align-items:center;font-size:14px;font-weight:600}
-.opt input{width:18px;height:18px}
-#proSec{background:var(--ink);color:#fbfaf6;border-radius:var(--r);padding:22px;margin:22px 0}
-#proSec h2{color:#fbfaf6}
-#proSec ul{margin:8px 0 14px;padding-left:20px}
-#proSec .btn{background:var(--only);color:var(--ink);border-color:var(--only)}
-#proSec .btn.ghost{background:transparent;color:#fbfaf6;border-color:#fbfaf6}
-#proSec input{color:var(--ink)}
+.opt{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600;min-height:44px;padding:0 6px;cursor:pointer}
+.opt input{width:20px;height:20px;margin:0}
+#proSec{background:var(--ink);color:#fbfaf6;border-radius:var(--r);padding:24px;margin:22px 0}
+#proSec h2{color:#fbfaf6;margin-bottom:8px}
+#proSec ul{margin:10px 0 18px;padding-left:20px}
+#proSec li{margin-bottom:4px}
+#proSec .btn{background:var(--only);color:var(--ink);border-color:var(--only);padding:11px 20px;font-size:17px}
+#proSec .btn.ghost{background:transparent;color:#fbfaf6;border-color:#fbfaf6;padding:9px 16px;font-size:16px}
+#proSec :focus-visible{outline-color:var(--only)}
+#proSec .pro-unlock{margin-top:16px;padding-top:16px;border-top:1px solid rgba(251,250,246,.22)}
+#proSec input{color:var(--ink);border-color:var(--line)}
 #proSec .ok{color:#c9f0bf;font-weight:700}
 #proSec .err{color:#ffb4a3}
 .share{border:1.5px dashed var(--ink);border-radius:var(--r);padding:14px;margin:0 0 22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .share p{margin:0;max-width:44em}
 footer{border-top:1.5px solid var(--line2);padding:18px 0 40px;font-size:14px}
-footer h3{font-size:16px;margin:16px 0 4px}
+footer h2.foot-h,footer h3{font:700 16px/1.2 var(--disp);margin:16px 0 4px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fbfaf6;padding:10px 16px;border-radius:10px;display:none;z-index:60;max-width:92vw;font-weight:600}
 #toast button{margin-left:10px;background:#fbfaf6;color:var(--ink);border:0;border-radius:7px;padding:3px 10px;font-weight:700;cursor:pointer}
 dialog{border:1.5px solid var(--ink);border-radius:var(--r);padding:18px;max-width:520px;width:calc(100% - 24px);background:var(--card);color:var(--ink);max-height:92vh;overflow-y:auto}
@@ -122,7 +128,9 @@ dialog .fields .w{grid-column:1/-1}
 .note{font-size:14px;margin:6px 0 0}
 #sheet{display:none}
 @media (max-width:900px){ .hero{grid-template-columns:1fr} .work{grid-template-columns:1fr} .list{max-height:none} }
-@media (max-width:560px){ dialog .fields{grid-template-columns:1fr} .tagcard{transform:none} .stage{max-height:70vh} }
+@media (max-width:640px){ .btn.small{min-height:44px} #zOut,#zIn{min-width:44px} .pin{min-width:32px;height:32px;line-height:27px} }
+@media (max-width:560px){ dialog .fields{grid-template-columns:1fr} .tagcard{transform:none} .tagcard:after{left:-14px;width:32px} .stage{max-height:70vh} }
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important} }
 @media print{
   body.sheeting > *:not(#sheet){display:none!important}
   body.sheeting{background:#fff}
@@ -152,12 +160,14 @@ dialog .fields .w{grid-column:1/-1}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="./"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 29V13M15 18l-8-8M15 15l7-9" stroke="#5b3f27" stroke-width="3.4" stroke-linecap="round" fill="none"/><circle cx="7" cy="9" r="4.2" fill="#2d6a2c" stroke="#fbfaf6" stroke-width="1.5"/><circle cx="22.5" cy="6" r="4.2" fill="#7c2a6a" stroke="#fbfaf6" stroke-width="1.5"/><circle cx="15" cy="17" r="3.6" fill="#1d5d8c" stroke="#fbfaf6" stroke-width="1.5"/></svg>Graft Map</a>
-  <nav><a href="#proSec">Pro</a></nav>
+  <nav aria-label="Page navigation"><a href="#proSec">Pro</a></nav>
 </header>
 
+<main id="main">
 <section class="hero">
   <div>
     <h1>Which branch is which? Pin every graft on a photo of the tree.</h1>
@@ -167,8 +177,8 @@ dialog .fields .w{grid-column:1/-1}
 </section>
 
 <div class="bar warn hide" id="noSave" role="alert"><span>This browser isn't keeping your map (private window or blocked site data). Use "Save a backup file" at the bottom before you close the page.</span></div>
-<div class="bar hide" id="exBar"><span><b>This is an example tree</b> so you can see how it works. Start with a photo of yours: stand back far enough to get every branch in.</span><span class="row"><label class="btn" for="photoIn" id="btnStart">Start with a photo of my tree</label><label class="btn ghost" for="fileIn" id="btnExLoad">Made a map here before? Load its backup</label></span></div>
-<div class="bar info hide" id="bkBar"><span id="bkText"></span><button class="btn" id="btnBackup2" type="button">Save a backup file</button></div>
+<div class="bar hide" id="exBar" role="status"><span><b>This is an example tree</b> so you can see how it works. Start with a photo of yours: stand back far enough to get every branch in.</span><span class="row"><label class="btn" for="photoIn" id="btnStart" tabindex="0">Start with a photo of my tree</label><label class="btn ghost" for="fileIn" id="btnExLoad" tabindex="0">Made a map here before? Load its backup</label></span></div>
+<div class="bar info hide" id="bkBar" role="status"><span id="bkText"></span><button class="btn" id="btnBackup2" type="button">Save a backup file</button></div>
 <input type="file" id="photoIn" accept="image/*" class="hide">
 
 <div class="work">
@@ -183,14 +193,14 @@ dialog .fields .w{grid-column:1/-1}
       <button class="btn small ghost" type="button" id="btnPrune" aria-pressed="false">Before pruning</button>
       <label class="opt"><input type="checkbox" id="optNames"> Names on photo</label>
     </div>
-    <div class="bar info hide" id="walkBar" style="margin:0 0 8px;padding:8px 12px"><span id="walkText"></span><span class="row"><button class="btn small ghost" type="button" id="btnWalkSkip">Skip</button><button class="btn small ghost" type="button" id="btnWalkStop">Stop</button></span></div>
-    <div class="stage" id="stage"><div class="canvas" id="canvas"><img id="photo" alt=""><div class="hint hide" id="hint"></div></div><div class="empty hide" id="emptyStage"><p>No photo for this tree yet.</p><label class="btn" for="photoIn">Choose a photo</label></div></div>
+    <div class="bar info hide" id="walkBar" style="margin:0 0 8px;padding:8px 12px"><span id="walkText" aria-live="polite"></span><span class="row"><button class="btn small ghost" type="button" id="btnWalkSkip">Skip</button><button class="btn small ghost" type="button" id="btnWalkStop">Stop</button></span></div>
+    <div class="stage" id="stage"><div class="canvas" id="canvas"><img id="photo" alt=""><div class="hint hide" id="hint"></div></div><div class="empty hide" id="emptyStage"><p>No photo for this tree yet.</p><label class="btn" for="photoIn" tabindex="0">Choose a photo</label></div></div>
     <div class="legend" aria-hidden="true"><span><i class="dot" style="background:var(--wait)"></i>grafted, waiting</span><span><i class="dot" style="background:var(--grow)"></i>took, growing</span><span><i class="dot" style="background:var(--fruit)"></i>has fruited</span><span><i class="dot" style="background:#fff;box-shadow:0 0 0 2px var(--fail)"></i>failed</span><span><i class="dot" style="background:var(--unkbg);box-shadow:0 0 0 2px var(--unk)"></i>variety unknown</span></div>
     <div class="out">
       <button class="btn" type="button" id="btnPng">Save the map as a picture</button>
       <button class="btn ghost" type="button" id="btnPrint">Print it</button>
-      <label class="btn ghost" for="photoNew" id="btnNewPhoto">+ Another photo of this tree</label>
-      <label class="btn ghost" for="photoRep" id="btnRepPhoto">Swap in a newer photo</label>
+      <label class="btn ghost" for="photoNew" id="btnNewPhoto" tabindex="0">+ Another photo of this tree</label>
+      <label class="btn ghost" for="photoRep" id="btnRepPhoto" tabindex="0">Swap in a newer photo</label>
       <input type="file" id="photoNew" accept="image/*" class="hide"><input type="file" id="photoRep" accept="image/*" class="hide">
     </div>
     <div class="row" id="delRow" style="margin-top:10px"><button class="btn small ghost" type="button" id="btnDelPhoto">Delete this photo</button><button class="btn small ghost" type="button" id="btnDelTree">Delete this tree</button></div>
@@ -198,51 +208,54 @@ dialog .fields .w{grid-column:1/-1}
   </section>
 
   <aside class="panel" aria-label="Grafts on this tree">
-    <div class="row" style="justify-content:space-between"><h3 id="listTitle">Grafts</h3><span id="listCount" style="font-size:14px"></span></div>
+    <div class="row" style="justify-content:space-between"><h2 class="list-h" id="listTitle">Grafts</h2><span id="listCount" style="font-size:14px"></span></div>
     <div style="margin-top:8px"><input type="search" id="find" placeholder="Find a variety" aria-label="Find a variety" autocomplete="off"></div>
     <div class="row" style="margin-top:8px"><button class="btn small ghost" type="button" id="btnPaste">Paste a list of varieties</button><span style="font-size:13px">from a spreadsheet or notes: no retyping</span></div>
-    <div id="pruneNote" class="note hide"></div>
+    <div id="pruneNote" class="note hide" aria-live="polite"></div>
     <div class="list" id="list" aria-live="polite"></div>
-    <div class="out"><label class="btn ghost small" for="photoTree" id="btnAddTree">+ Another tree</label><input type="file" id="photoTree" accept="image/*" class="hide"><button class="btn ghost small" type="button" id="btnCsv">Spreadsheet (CSV)</button></div>
+    <div class="out"><label class="btn ghost small" for="photoTree" id="btnAddTree" tabindex="0">+ Another tree</label><input type="file" id="photoTree" accept="image/*" class="hide"><button class="btn ghost small" type="button" id="btnCsv">Spreadsheet (CSV)</button></div>
   </aside>
 </div>
 
-<section id="proSec">
-  <h2>Graft Map Pro · first month free, then <span id="priceTag">$3</span> a month</h2>
+<section id="proSec" aria-labelledby="proH">
+  <h2 id="proH">Graft Map Pro · first month free, then <span id="priceTag">$3</span> a month</h2>
   <p style="margin:0">The free map holds one tree, every graft on it, and one photo you can swap for a newer one. Pro is for the rest of the orchard:</p>
   <ul>
     <li>Every tree you have. "Only one branch left" checks every tree at once, so a variety you also have on another tree isn't flagged.</li>
     <li>More than one photo per tree: the other side, and last year's next to this year's, with the pins carried over.</li>
     <li>Every graft on every tree as one spreadsheet (CSV), for the file you already keep.</li>
   </ul>
-  <div id="proState"></div>
+  <div id="proState" aria-live="polite"></div>
   <div id="proBuy">
     <div class="row"><a class="btn" id="btnBuy" href="#" target="_blank" rel="noopener noreferrer">Try Pro free for a month</a><span>Then <span class="pp">$3</span> a month. Cancel any time · 30-day refunds.</span></div>
-    <p style="margin:8px 0 12px;font-size:14px">Secure checkout by Whop, a payment company. Card, Apple Pay or PayPal.</p>
-    <label for="proKey"><b>Got a code from a club, nursery or newsletter? Type it here. Already signed up or bought? Enter the email you used at checkout.</b></label>
-    <div class="row" style="margin-top:6px"><input type="text" id="proKey" placeholder="you@example.com or gift code" autocomplete="email" autocapitalize="off" spellcheck="false" style="flex:1 1 220px"><button class="btn ghost" id="btnUnlock" type="button">Unlock Pro</button></div>
-    <div id="proMsg" style="margin-top:6px"></div>
+    <p style="margin:8px 0 0;font-size:14px">Secure checkout by Whop, a payment company. Card, Apple Pay or PayPal.</p>
+    <div class="pro-unlock">
+      <label for="proKey"><b>Got a code from a club, nursery or newsletter? Type it here. Already signed up or bought? Enter the email you used at checkout.</b></label>
+      <div class="row" style="margin-top:8px"><input type="text" id="proKey" placeholder="you@example.com or gift code" autocomplete="email" autocapitalize="off" spellcheck="false" style="flex:1 1 220px"><button class="btn ghost" id="btnUnlock" type="button">Unlock Pro</button></div>
+      <div id="proMsg" aria-live="polite" style="margin-top:6px"></div>
+    </div>
   </div>
 </section>
 
-<section class="share" id="shareSec">
+<section class="share" id="shareSec" aria-label="Share Graft Map">
   <p><b>Know someone with a fruit salad tree, or a backyard full of grafts?</b> Send them the page. Their photos stay on their own phone.</p>
   <button class="btn small ghost" id="btnShare" type="button">Copy a link to send them</button>
 </section>
+</main>
 
 <footer>
   <div class="row" style="justify-content:space-between">
-    <div class="row"><button class="btn small ghost" id="btnBackup" type="button">Save a backup file</button><label class="btn small ghost" for="fileIn" style="cursor:pointer">Load a backup</label><input type="file" id="fileIn" accept=".json,application/json" class="hide"></div>
+    <div class="row"><button class="btn small ghost" id="btnBackup" type="button">Save a backup file</button><label class="btn small ghost" for="fileIn" tabindex="0" style="cursor:pointer">Load a backup</label><input type="file" id="fileIn" accept=".json,application/json" class="hide"></div>
     <span>Your photos and grafts never leave this device. The page counts visits and button presses (GoatCounter, no cookies). Links in our emails carry a short code, so we can tell which letters were opened.</span>
   </div>
-  <h3>Why a photo map</h3>
+  <h2 class="foot-h">Why a photo map</h2>
   <p style="margin:4px 0 0">"One of the most important parts for me is the location, as tags have a way of coming off or becoming unreadable." (BobVance, <a href="https://growingfruit.org/t/peach-graft-logging-spring-2018/15966?page=2" rel="noopener">GrowingFruit.org</a>). Nurseries that sell multi-graft trees say the same: keep a permanent map of which variety is where, and check it before you prune (<a href="https://www.groworganic.com/blogs/articles/how-to-plant-care-for-multi-graft-fruit-trees" rel="noopener">Grow Organic</a>).</p>
   <p style="margin:12px 0 0"><a href="https://samsbench.com/">All tools at samsbench.com</a>.</p>
   <p class="sb-contact" style="margin:10px 0 0;font-size:14px">Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a> · <a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></p>
 </footer>
 </div>
 
-<dialog id="ed">
+<dialog id="ed" aria-labelledby="edTitle">
   <form id="edForm" method="dialog">
     <h2 id="edTitle">Graft</h2>
     <div class="fields">
@@ -268,12 +281,12 @@ dialog .fields .w{grid-column:1/-1}
 </dialog>
 <datalist id="varList"></datalist>
 
-<dialog id="pasteDlg">
+<dialog id="pasteDlg" aria-labelledby="pasteTitle">
   <form id="pasteForm" method="dialog">
-    <h2>Paste your list</h2>
+    <h2 id="pasteTitle">Paste your list</h2>
     <p class="note" style="margin:6px 0 10px">One graft per line. From a spreadsheet, copy the variety column (and the year column if you have one) and paste. Lines like "12. Liberty (2023)" work too. Then tap each one's place on the photo.</p>
-    <textarea id="pasteText" rows="9" style="width:100%;border:1.5px solid var(--line2);border-radius:9px;padding:8px 10px;font:15px/1.4 var(--body)" placeholder="Liberty&#9;2023&#10;Honeycrisp&#9;2024&#10;Ashmead's Kernel&#9;2024"></textarea>
-    <p class="note" id="pasteInfo" style="margin:6px 0 10px"></p>
+    <textarea id="pasteText" rows="9" aria-label="Paste varieties list" style="width:100%;border:1.5px solid var(--input-line);border-radius:9px;padding:8px 10px;font:15px/1.4 var(--body)" placeholder="Liberty&#9;2023&#10;Honeycrisp&#9;2024&#10;Ashmead's Kernel&#9;2024"></textarea>
+    <p class="note" id="pasteInfo" aria-live="polite" style="margin:6px 0 10px"></p>
     <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" id="pasteCancel">Cancel</button><button type="submit" class="btn" id="pasteGo">Add and start placing</button></div>
   </form>
 </dialog>
@@ -1038,7 +1051,7 @@ $('btnPrint').addEventListener('click', function(){
   var t = tree();
   drawMap().then(function(c){
     var u = c.toDataURL('image/jpeg', 0.92);
-    $('sheet').innerHTML = '<img alt="" src="' + u + '">' + (t.grafts.some(function(g){ return g.note || g.source || g.tag; }) ? '<table><tr><th>#</th><th>Variety</th><th>Year</th><th>Scion from</th><th>Tag</th><th>Note</th></tr>' + t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).map(function(g){ return '<tr><td>' + g.n + '</td><td>' + esc(GM.unknown(g.variety) ? '?' : g.variety) + '</td><td>' + (g.year || '') + '</td><td>' + esc(g.source) + '</td><td>' + esc(g.tag) + '</td><td>' + esc(g.note) + '</td></tr>'; }).join('') + '</table>' : '');
+    $('sheet').innerHTML = '<img alt="" src="' + u + '">' + (t.grafts.some(function(g){ return g.note || g.source || g.tag; }) ? '<table><thead><tr><th scope="col">#</th><th scope="col">Variety</th><th scope="col">Year</th><th scope="col">Scion from</th><th scope="col">Tag</th><th scope="col">Note</th></tr></thead><tbody>' + t.grafts.slice().sort(function(a, b){ return a.n - b.n; }).map(function(g){ return '<tr><td>' + g.n + '</td><td>' + esc(GM.unknown(g.variety) ? '?' : g.variety) + '</td><td>' + (g.year || '') + '</td><td>' + esc(g.source) + '</td><td>' + esc(g.tag) + '</td><td>' + esc(g.note) + '</td></tr>'; }).join('') + '</tbody></table>' : '');
     var img = $('sheet').querySelector('img');
     (img.decode ? img.decode() : Promise.resolve()).catch(function(){}).then(function(){
       document.body.classList.add('sheeting'); mapOut('print-sheet');
@@ -1117,6 +1130,7 @@ $('list').addEventListener('click', function(e){
   if(SEL === id) openEd(id); else select(id, true);
 });
 $('list').addEventListener('keydown', function(e){ var r = e.target.closest('.g'); if(r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openEd(r.getAttribute('data-g')); } });
+document.addEventListener('keydown', function(e){ if((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('label.btn[for]')){ e.preventDefault(); e.target.click(); } });
 function copyText(text, okMsg){
   function fallback(){ var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); say(okMsg); }catch(e){ say('Copy failed. The link is ' + text); } document.body.removeChild(ta); }
   try{ if(navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(function(){ say(okMsg); }, fallback); } else fallback(); }catch(e){ fallback(); }
